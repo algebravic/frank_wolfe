@@ -16,13 +16,13 @@ class Function:
     def degree(self):
         return self._deg
 
-    def __call__(self, xvec, ** params):
+    def __call__(self, xvec, params={}):
         raise NotImplementedError
 
-    def gradient(self, xvec, ** params):
+    def gradient(self, xvec, params={}):
         raise NotImplementedError
 
-    def line_search(self, xvec, svec, ub=1, **params):
+    def line_search(self, xvec, svec, ub=1, params = {}):
         """
         Find arg min_{t in [0,1]} f(x + t(s-x))
         Use BFGS by default.
@@ -37,8 +37,8 @@ class Function:
         check_vector(svec, name ="svec", dim = self._dim, types=INTS+FLOATS)
 
         dvec = svec - xvec
-        gfun = lambda _: self(xvec + _ * dvec, ** params)
-        gderiv = lambda _: dvec @ self.gradient(xvec + _ * dvec, ** params)
+        gfun = lambda _: self(xvec + _ * dvec, params=params)
+        gderiv = lambda _: dvec @ self.gradient(xvec + _ * dvec, params=params)
         return smin(gfun, 0, method='BFGS', jac=gderiv, bounds = (0., ub))
 
 class SeparableFunction(Function):
@@ -56,17 +56,17 @@ class SeparableFunction(Function):
         self._funs = lst.copy()
         self._inds = [0] + np.cumsum([_.degree for _ in lst]).tolist()
 
-    def __call__(self, xvec, ** params):
+    def __call__(self, xvec, params={}):
         """
         Evaluate the function
         """
         check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
-        return sum([_(xvec[self._inds[ind]: self._inds[ind+1]], **params) for ind, _ in enumerate(self._funs)])
+        return sum([_(xvec[self._inds[ind]: self._inds[ind+1]], params=params) for ind, _ in enumerate(self._funs)])
 
-    def gradient(self, xvec, **params):
+    def gradient(self, xvec, params={}):
 
         check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
-        return np.concatenate([_.gradient(xvec[self._inds[ind]: self._inds[ind+1]], ** params) for ind, _ in enumerate(self._funs)])
+        return np.concatenate([_.gradient(xvec[self._inds[ind]: self._inds[ind+1]], params=params) for ind, _ in enumerate(self._funs)])
 
 class ProximalFunction(Function):
 
@@ -88,7 +88,7 @@ class ProximalFunction(Function):
         self._mat = mat.copy()
         self._func = func
 
-    def __call__(self, xvec, **params):
+    def __call__(self, xvec, params={}):
         check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
         proj = self._mat @ xvec
         if 'yvec' not in params:
@@ -99,7 +99,7 @@ class ProximalFunction(Function):
             
         return _(xvec) + (dual + proj) @ proj
         
-    def gradient(self, xvec, **params):
+    def gradient(self, xvec, params={}):
         check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
         if 'yvec' not in params:
             dual = np.zeros(self._deg)
@@ -108,5 +108,3 @@ class ProximalFunction(Function):
             check_vector(dual, name="dual", dim=self._deg, types=INTS+FLOATS)
 
         return self._func.gradient(xvec) + self._mat.T @ (dual + self._lambda * (self._mat @ xvec))
-        
-
