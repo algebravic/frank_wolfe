@@ -37,85 +37,84 @@ class FrankWolfe:
         if not isinstance(func, Function):
             raise ValueError("func must be of type Function")
 
+        if lmo.degree != func.degree:
+            raise ValueError("Degrees of func and lmo don't match")
+
         self._func = func
         self._lmo = lmo
-        self._deg = func.deg
+        self._deg = func.degree
+        self._xvec = lmo(np.random.randn(self.degree))
         
-    def __call__(self, xvec, ** params):
+    @property
+    def xvec(self):
+        return self._xvec
+
+    def __call__(self, params={}):
         raise NotImplementedError
 
 class PlainFrankWolfe(FrankWolfe):
 
     def __init__(self, func, lmo):
         super().__init__(func, lmo)
-    
 
-    def __call__(self, xvec, ** params):
+    def __call__(self, params={}):
 
-    check_vector(xvec, name='xvec', dim=self._deg, types=INTS+FLOATS)
-
-    svec = self._lmo(self._func.gradient(xvec, ** params))
-    gamma = self._func.line_search(xvec, svec, ub=1.0, ** params)
-    return (1-gamma) * xvec + gamma * svec
+        svec = self._lmo(self._func.gradient(self._xvec, params=params))
+        gamma = self._func.line_search(self._xvec, svec, ub=1.0, params=params)
+        self._xvec =  (1-gamma) * self._xvec + gamma * svec
 
 class AwayStepFrankWolfe:
 
     def __init__(self, func, lmo):
 
         super().__init__(func, lmo)
-        self._svecs = np.array((self._deg, 0))
-        self._alphas = np.zeros(0)
+        self._svecs = self._xvec.copy().reshape((-1, 1))
+        self._alphas = np.ones(1)
 
-    def __call__(self, in_xvec, ** params):
+    def __call__(self, params={}):
 
-        check_vector(in_xvec, name="in_xvec", dim = self._deg, types=INTS+FLOATS)
         drop_step = True
-        xvec = in_xvec.copy()
 
         while drop_step:
 
-            grad = self._func.gradient(xvec, **params)
+            grad = self._func.gradient(self._xvec, **params)
             svec = self._lmo(grad)
-            if self._svecs.shape[1] > 0:
-                dots = grad @ self._svecs
-                where = np.argmax(dots)
-                vvec = self._svecs[:, where]
-                gap_away = grad @ (vvec - svec)
-            else:
-                gap_away = None
+            dots = grad @ self._svecs
+            where = np.argmax(dots)
+            vvec = self._svecs[:, where]
+            gap_away = grad @ (vvec - svec)
 
             gap_fw = grad @ (xvec - svec)
             # update svecs to include xvec and svec
-            self._svecs = np.concatenate([self._svecs, xvec.reshape((-1, 0)), svec.reshape((-1, 0))])
+            self._svecs = np.concatenate([self._svecs, svec.reshape((-1, 0))])
             d_coeffs = np.zeros(self._svecs.shape[1])
             
             # dcoeff is the coefficients of 
-            if gap_away is None or gap_fw > gap_away:
+            if gap_fw > gap_away:
+                x_coeff = -1
                 dvec = svec - xvec
                 d_coeffs[-1] = 1
-                d_coeffs[-2] = -1
                 gamma_max = 1
             else:
                 dvec = xvec - vvec
-                d_coeffs[-2] = 1
+                x_coeff = 1
                 d_coeffs[where] = -1
                 # find the definition of alphas
                 gamma_max = alphas[where]/(1-alphas[where])
 
-            gamma = self._func.line_search(xvec, dvec, ub=gamma_max, **params)
+            gamma = self._func.line_search(self._xvec, dvec, ub=gamma_max, params=params)
             if gamma < gamma_max:
                 drop_step = False
 
-            xvec += gamma * dvec
+            self._xvec += gamma * dvec
             # we always should have self._svecs @ self._alphas = xvec
-            new_alphas = np.concatenate([self._alphas, 0, 0])
+            new_alphas = np.concatenate([self._alphas, 0])
+            d_coeffs += gamma * x_coeff * new_alphas
             new_alphas += gamma * d_coeffs
             # Find the active set
             active = new_alphas > 0
             self._alphas = new_alphas[active]
             self._svecs = self._svecs[:, active]
-
-        return xvec
 
 def standard_step(iteration):
 
@@ -129,6 +128,9 @@ def augmented_lagrangian_method(func, lmo, mmat, lambd=1.0, method=AwayStepFrank
     if not isinstance(lmo, LinearMinimizationOracle):
         raise ValueError("lmo must be of class LinearMinimizationOracle")
 
+    if not isssubclass(method, FrankWolfe):
+        raise ValueError("method must be a subclass of FrankWolfe")
+
     # check degrees
 
     mdim, ndim = check_array(mmat, name="mmat", dims=2, types=INTS+FLOATS)
@@ -141,21 +143,18 @@ def augmented_lagrangian_method(func, lmo, mmat, lambd=1.0, method=AwayStepFrank
 
     yvec = np.zeros(ndim)
 
-    # How to set xvec -- perhaps just a call to lmo
-
-    xvec = lmo(np.random.randn(ndim))
-
     for iteration in range(n_iter):
 
-        xnew = fw_iter(xvec, yvec=yvec)
+        fw_iter(params={yvec: yvec})
+        xnew = fw_iter.xvec
         ynew = yvec + stepper(iteration) * mmat @ xnew
         delta_x = xnew - xvec
         xvec = xnew
         delta_y = ynew - yvec
         yvec = ynew
 
-        if trace is not None and (iteration + 1) % trace == 0:
+        if trace is not None and (iteration + 1) % trace == 0:n
             print("At iteration {}, primal gap={}, dual gap={}".format(
-                iteration + 1, np.linalg.norm(delta_x), np.linalg_norm(delta_y)))
+                iteration + 1, np.linalg.norm(mmat @ xvec), np.linalg_norm(delta_x)))
             
     
