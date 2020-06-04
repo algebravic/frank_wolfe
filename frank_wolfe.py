@@ -3,34 +3,17 @@ Frank Wolfe Classes
 
 From the paper 'Frank-Wolfe Splitting via Augmented Lagrangian Method' by Gidel, Pedregosa and Lacoste-Julien
 
-Setup: We have a big vector x = (x^(1), ..., x^(m)) in X = X_1 x ... x X_m subset R^n,
-and a matrix M such that we require M x = 0.
-
-And we have a real valued function f: X --> R, so that we can calculate
-the gradient of L(x) := f(x) + <y, Mx > + lambda/2 || M x ||^2, for a fixed y.
-We're interested in finding arg min_{x in X, Mx=0} f(x).
-
-If we're interested in minimizing a function over the intersection of
-a bunch of sets, we make each of X_i a 'replica', and M a block
-matrix, for example the first bunch of columns a bunch of stacked
-negative identity matrices, and the remainder to the right the tensor
-product of an identity matrix with an identity matrix
-
-We can either just put the function on the 0-th block, and zeros elsewhere,
-or we can put multiples of f on each block (what should they be?).
-
-The gradient of L(x) is grad f(x) + M^T y + lambda (M^T M) x
-
 """
 
 from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
 from func import Function
 from oracles import LinearMinimizationOracle
+from func import ProximalFunction
 
 class FrankWolfe:
 
-    def __init__(self, func, lmo):
+    def __init__(self, func, lmo, verbose=0, small_epsilon=1.0e-8, init=None):
         if not isinstance(lmo, LinearMinimizationOracle):
             raise ValueError("lmo must be of type LinearMinimizationOracle")
 
@@ -43,118 +26,126 @@ class FrankWolfe:
         self._func = func
         self._lmo = lmo
         self._deg = func.degree
-        self._xvec = lmo(np.random.randn(self.degree))
+        if init is not None:
+            check_vector(init, name="init", dim=self._deg, types=INTS+FLOATS)
+            self._xvec = init # We trust that this is feasible
+        else:
+            self._xvec = lmo(np.random.randn(self._deg), verbose=verbose).astype(float)
+        self._small_epsilon = small_epsilon
         
     @property
     def xvec(self):
         return self._xvec
+
+    @property
+    def degree(self):
+        return self._deg
 
     def __call__(self, params={}):
         raise NotImplementedError
 
 class PlainFrankWolfe(FrankWolfe):
 
-    def __init__(self, func, lmo):
-        super().__init__(func, lmo)
+    def __init__(self, func, lmo, verbose=0, init=None):
+        super().__init__(func, lmo, verbose=verbose, init=init)
 
-    def __call__(self, params={}):
+    def __call__(self, params={}, verbose=0):
 
-        svec = self._lmo(self._func.gradient(self._xvec, params=params))
-        gamma = self._func.line_search(self._xvec, svec, ub=1.0, params=params)
+        svec = self._lmo(self._func.gradient(self._xvec, params=params, verbose=verbose), verbose=verbose).astype(float)
+        gamma = self._func.line_search(self._xvec, svec - self._xvec, ub=1.0, params=params, verbose=verbose)
         self._xvec =  (1-gamma) * self._xvec + gamma * svec
 
-class AwayStepFrankWolfe:
+class AwayStepFrankWolfe(FrankWolfe):
 
-    def __init__(self, func, lmo):
+    def __init__(self, func, lmo, verbose=0, init=None):
 
-        super().__init__(func, lmo)
+        super().__init__(func, lmo, verbose=verbose, init=init)
         self._svecs = self._xvec.copy().reshape((-1, 1))
         self._alphas = np.ones(1)
 
-    def __call__(self, params={}):
+    def __call__(self, params={}, verbose=0):
 
         drop_step = True
 
+        n_steps = 0
+
         while drop_step:
 
-            grad = self._func.gradient(self._xvec, **params)
-            svec = self._lmo(grad)
+            n_steps += 1
+            if verbose > 1:
+                print("At step {}, xvec={}".format(n_steps, self._xvec))
+
+            grad = self._func.gradient(self._xvec, params=params)
+            if verbose > 1:
+                print("gradient={}".format(grad))
+            svec = self._lmo(grad, verbose=verbose).astype(float) # we want arg max
             dots = grad @ self._svecs
             where = np.argmax(dots)
             vvec = self._svecs[:, where]
-            gap_away = grad @ (vvec - svec)
+            # update svecs to include svec
+            new_svecs = np.concatenate([self._svecs, svec.reshape((-1, 1))], axis=1)
+            new_alphas = np.concatenate([self._alphas, [0]])
+            # dcoeffs is the coefficients of d
+            # That is: dvecs = new_svecs @ d_coeffs + x_coeff * xvec
+            d_coeffs = np.zeros(new_alphas.shape[0])
 
-            gap_fw = grad @ (xvec - svec)
-            # update svecs to include xvec and svec
-            self._svecs = np.concatenate([self._svecs, svec.reshape((-1, 0))])
-            d_coeffs = np.zeros(self._svecs.shape[1])
+            # we always should have self._svecs @ self._alphas = xvec
             
-            # dcoeff is the coefficients of 
-            if gap_fw > gap_away:
+            gap_fw = grad @ (self._xvec - svec)
+            gap_away = grad @ (vvec - self._xvec)
+
+            if verbose > 0:
+                print("gap_fw={}, gap_away={}".format(gap_fw,gap_away))
+            
+            if gap_fw >= gap_away:
                 x_coeff = -1
-                dvec = svec - xvec
+                dvec = svec - self._xvec
                 d_coeffs[-1] = 1
                 gamma_max = 1
             else:
-                dvec = xvec - vvec
+                dvec = self._xvec - vvec
                 x_coeff = 1
                 d_coeffs[where] = -1
                 # find the definition of alphas
-                gamma_max = alphas[where]/(1-alphas[where])
+                alpha_w = self._alphas[where]
+                # gamma_max = alpha_w/(1-alpha_w) if alpha_w < 0.5 else 1.0
+                gamma_max = alpha_w/(1-alpha_w)
 
             gamma = self._func.line_search(self._xvec, dvec, ub=gamma_max, params=params)
+            if verbose > 0:
+                print("||dvec|| = {}".format(np.linalg.norm(dvec)))
+                fun_arg = self._xvec + gamma * dvec
+                print("derivative of function at opt = {}".format(dvec @ self._func.gradient(fun_arg, params=params)))
+                print("optimal value of function at opt = {}".format(self._func(fun_arg, params=params)))
+                print("gamma={}, gamma_max={}".format(gamma, gamma_max))
             if gamma < gamma_max:
                 drop_step = False
 
-            self._xvec += gamma * dvec
-            # we always should have self._svecs @ self._alphas = xvec
-            new_alphas = np.concatenate([self._alphas, 0])
-            d_coeffs += gamma * x_coeff * new_alphas
+            d_coeffs += x_coeff * new_alphas
+            if verbose > 0:
+                # check dvec == new_svecs @ d_coeffs
+                print("dvec check={}".format(np.linalg.norm(dvec - (new_svecs @ d_coeffs))))
+                
+            # self._xvec += gamma * dvec
+
             new_alphas += gamma * d_coeffs
             # Find the active set
+            if verbose > 0:
+                print("new_alphas={}".format(new_alphas))
             active = new_alphas > 0
+            # Note, sum(new_alphas) = 1 (i.e. a convex combination)
+            # and self._svec @ alphas == xvec
+            # We need to eliminate alphas that are close to 0,
+            # but the criterion should be that ||alpha * svec|| <= epsilon * ||xvec||
+            # active = new_alphas > self._small_epsilon
+            scaled_vecs = new_svecs * new_alphas.reshape((1, -1))
+            scaled_norms = np.linalg.norm(scaled_vecs, axis=0)
+            active = scaled_norms > self._small_epsilon * scaled_norms.sum()
             self._alphas = new_alphas[active]
-            self._svecs = self._svecs[:, active]
-
-def standard_step(iteration):
-
-    return 2.0 / (iteration + 1)
-
-def augmented_lagrangian_method(func, lmo, mmat, lambd=1.0, method=AwayStepFrankWolfe, n_iter=100, stepper=standard_step, trace=None):
-
-    if not isinstance(func, Function):
-        raise ValueError("func must be of class Function")
-
-    if not isinstance(lmo, LinearMinimizationOracle):
-        raise ValueError("lmo must be of class LinearMinimizationOracle")
-
-    if not isssubclass(method, FrankWolfe):
-        raise ValueError("method must be a subclass of FrankWolfe")
-
-    # check degrees
-
-    mdim, ndim = check_array(mmat, name="mmat", dims=2, types=INTS+FLOATS)
-
-    if not (lmo.degree == func.degree and lmo.degree == ndim):
-        raise ValueError("Incompatible degrees")
-
-    prox_fn = ProximalFunction(func, mmat, lambd)
-    fw_iter = method(prox_fn, lmo)
-
-    yvec = np.zeros(ndim)
-
-    for iteration in range(n_iter):
-
-        fw_iter(params={yvec: yvec})
-        xnew = fw_iter.xvec
-        ynew = yvec + stepper(iteration) * mmat @ xnew
-        delta_x = xnew - xvec
-        xvec = xnew
-        delta_y = ynew - yvec
-        yvec = ynew
-
-        if trace is not None and (iteration + 1) % trace == 0:n
-            print("At iteration {}, primal gap={}, dual gap={}".format(
-                iteration + 1, np.linalg.norm(mmat @ xvec), np.linalg_norm(delta_x)))
-            
-    
+            self._alphas /= self._alphas.sum()
+            if verbose > 0:
+                print("trimmed alphas={}".format(self._alphas))
+            self._svecs = new_svecs[:, active]
+            self._xvec = self._svecs @ self._alphas
+            if verbose > 0:
+                print("# active={}".format(active.sum()))
