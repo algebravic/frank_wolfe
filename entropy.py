@@ -3,6 +3,7 @@ Entropy Functions
 """
 from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
+from func import Function
 
 def binary_entropy(xval):
 
