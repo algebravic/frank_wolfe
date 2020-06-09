@@ -45,7 +45,9 @@ def augmented_lagrangian_method(func, lmo, mmat,
                                 stepper=standard_step,
                                 trace=None,
                                 verbose=0,
-                                init=None):
+                                init=None,
+                                nsamples=1,
+                                rounds=1):
 
     if not isinstance(func, Function):
         raise ValueError("func must be of class Function")
@@ -66,7 +68,7 @@ def augmented_lagrangian_method(func, lmo, mmat,
         raise ValueError("Incompatible degrees")
 
     prox_fn = ProximalFunction(func, mmat, lambd, verbose=verbose)
-    fw_iter = method(prox_fn, lmo, verbose=verbose, init=init)
+    fw_iter = method(prox_fn, lmo, verbose=verbose, init=init, rounds=rounds, nsamples=nsamples)
 
     xvec = fw_iter.xvec
 
@@ -85,4 +87,5 @@ def augmented_lagrangian_method(func, lmo, mmat,
         if trace is not None and (iteration + 1) % trace == 0:
             print("At iteration {}, ||yvec|| = {}, primal gap={}, dual gap={}".format(
                 iteration + 1, np.linalg.norm(yvec), np.linalg.norm(mmat @ xvec), np.linalg.norm(delta_y)))
+    print("stats={}".format(fw_iter.stats))
     return fw_iter.xvec
