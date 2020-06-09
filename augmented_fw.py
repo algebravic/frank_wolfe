@@ -44,10 +44,7 @@ def augmented_lagrangian_method(func, lmo, mmat,
                                 n_iters=100,
                                 stepper=standard_step,
                                 trace=None,
-                                verbose=0,
-                                init=None,
-                                nsamples=1,
-                                rounds=1):
+                                **args):
 
     if not isinstance(func, Function):
         raise ValueError("func must be of class Function")
@@ -56,6 +53,7 @@ def augmented_lagrangian_method(func, lmo, mmat,
         raise ValueError("lmo must be of class LinearMinimizationOracle")
 
     method = METHODS.get(method_name, PlainFrankWolfe)
+    verbose = args.get('verbose', 0)
 
     if not issubclass(method, FrankWolfe):
         raise ValueError("method must be a subclass of FrankWolfe")
@@ -68,7 +66,7 @@ def augmented_lagrangian_method(func, lmo, mmat,
         raise ValueError("Incompatible degrees")
 
     prox_fn = ProximalFunction(func, mmat, lambd, verbose=verbose)
-    fw_iter = method(prox_fn, lmo, verbose=verbose, init=init, rounds=rounds, nsamples=nsamples)
+    fw_iter = method(prox_fn, lmo, **args)
 
     xvec = fw_iter.xvec
 
