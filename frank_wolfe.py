@@ -63,9 +63,11 @@ class PlainFrankWolfe(FrankWolfe):
 
 class AwayStepFrankWolfe(FrankWolfe):
 
-    def __init__(self, func, lmo, verbose=0, init=None, **args):
+    def __init__(self, func, lmo, **args):
 
-        super().__init__(func, lmo, verbose=verbose, init=init)
+        super().__init__(func, lmo, **args)
+        # svecs: an m by n array of the used atoms
+        # alphas: the convex combination of the elements of svecs that yield xvec
         self._svecs = self._xvec.copy().reshape((-1, 1))
         self._alphas = np.ones(1)
 
