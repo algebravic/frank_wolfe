@@ -8,7 +8,7 @@ from oracles import LinearMinimizationOracle
 from np_util import INTS, FLOATS
 import numpy as np
 
-def plain(func, lmo, n_iters=100, delta=1.0e-10, method=PlainFrankWolfe, trace=None, rounds=1, verbose=0):
+def plain(func, lmo, n_iters=100, delta=1.0e-10, method=PlainFrankWolfe, trace=None, **args):
 
     if not isinstance(func, Function):
         raise ValueError("func must be an instance of Function")
@@ -28,7 +28,12 @@ def plain(func, lmo, n_iters=100, delta=1.0e-10, method=PlainFrankWolfe, trace=N
     if not (isinstance(delta, FLOATS) and delta > 0):
         raise ValueError("delta must be a positive real")
 
-    fw_iter = method(func, lmo, rounds=rounds)
+    if not(trace is None or (isinstance(trace, INTS) and trace > 0)):
+        raise ValueError("trace, if not None, must be a nonnegative integer")
+
+    verbose = args.get('verbose', 0)
+
+    fw_iter = method(func, lmo, **args)
 
     xvec = fw_iter.xvec
     fval = func(xvec)
