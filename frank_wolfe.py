@@ -12,9 +12,33 @@ from oracles import LinearMinimizationOracle
 from func import ProximalFunction
 from simplex import random_point_in_simplex
 
+class SimpleStats:
+
+    def __init__(self):
+
+        self._counts = 0
+        self._total = 0
+        self._total_sq = 0
+
+    def __call__(self, val):
+
+        self._counts += 1
+        self._total += val
+        self._total_sq += val ** 2
+
+    @property
+    def mean(self):
+
+        return self._total / self._counts
+
+    @property
+    def std(self):
+
+        return np.sqrt((self._total_sq / self._counts) - self.mean ** 2)
+    
 class FrankWolfe:
 
-    def __init__(self, func, lmo, verbose=0, small_epsilon=1.0e-8, init=None, nsamples=1):
+    def __init__(self, func, lmo, verbose=0, small_epsilon=1.0e-8, init=None, nsamples=1, **args):
         if not isinstance(lmo, LinearMinimizationOracle):
             raise ValueError("lmo must be of type LinearMinimizationOracle")
 
@@ -53,13 +77,20 @@ class FrankWolfe:
 class PlainFrankWolfe(FrankWolfe):
 
     def __init__(self, func, lmo, verbose=0, init=None, **args):
+        self._gammas = SimpleStats()
         super().__init__(func, lmo, verbose=verbose, init=init)
 
     def __call__(self, params={}, verbose=0):
 
         svec = self._lmo(self._func.gradient(self._xvec, params=params), verbose=verbose).astype(float)
         gamma = self._func.line_search(self._xvec, svec - self._xvec, ub=1.0, params=params)
+        self._gammas(gamma)
         self._xvec =  (1-gamma) * self._xvec + gamma * svec
+
+    @property
+    def stats(self):
+
+        return ('gamma', self._gammas.mean, self._gammas.std)
 
 class AwayStepFrankWolfe(FrankWolfe):
 
@@ -70,6 +101,8 @@ class AwayStepFrankWolfe(FrankWolfe):
         # alphas: the convex combination of the elements of svecs that yield xvec
         self._svecs = self._xvec.copy().reshape((-1, 1))
         self._alphas = np.ones(1)
+        self._gammas = SimpleStats()
+        self._alpha_size = SimpleStats()
 
     def __call__(self, params={}, verbose=0):
 
@@ -136,6 +169,7 @@ class AwayStepFrankWolfe(FrankWolfe):
                 
             # self._xvec += gamma * dvec
 
+            self._gammas(gamma)
             new_alphas += gamma * d_coeffs
             # Find the active set
             if verbose > 0:
@@ -150,6 +184,7 @@ class AwayStepFrankWolfe(FrankWolfe):
             scaled_norms = np.linalg.norm(scaled_vecs, axis=0)
             active = scaled_norms > self._small_epsilon * scaled_norms.sum()
             self._alphas = new_alphas[active]
+            self._alpha_size(len(self._alphas))
             self._alphas /= self._alphas.sum()
             if verbose > 0:
                 print("trimmed alphas={}".format(self._alphas))
@@ -157,3 +192,15 @@ class AwayStepFrankWolfe(FrankWolfe):
             self._xvec = self._svecs @ self._alphas
             if verbose > 0:
                 print("# active={}".format(active.sum()))
+
+    @property
+    def stats(self):
+
+        return (('gamma', self._gammas.mean, self._gammas.std),
+                ('alpha size', self._alpha_size.mean, self._alpha_size.std))
+
+
+                    
+                             
+
+                            
