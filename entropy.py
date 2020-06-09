@@ -5,18 +5,22 @@ from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
 from func import Function
 
+def entropy_term(xval):
+    good = xval > 0.0
+    return -(xval[good] * np.log(xval[good])).sum()
+
 def binary_entropy(xval):
 
-    if not isinstance(xval, FLOATS):
-        raise ValueError("xval must be a float")
+    if isinstance(xval, FLOATS):
+        val = np.array(xval)
+    else:
+        check_array(xval, name='xval', dims=1, types=FLOATS)
+        val = xval
 
-    if not (xval >= 0 & xval <= 1):
+    if (abs(val - 0.5) > 0.5).any():
         raise ValueError("xval not in [0,1]")
-
-    if (xval == 0.0) or (xval == 1.0):
-        return 0.0
-    return xval * np.log(xval) + (1-xval) * np.log(1-xval)
     
+    return entropy_term(val) + entropy_term(1-val)
 
 class BinaryEntropyFunction(Function):
 
@@ -65,14 +69,3 @@ class BinaryEntropyFunction(Function):
         val[~bad] = - np.log((1 / xvec[~bad]) - 1)
 
         return val / np.log(2.0)
-
-def random_simplex(ndim):
-
-    return np.diff(np.concatenate([[0.0], np.sort(np.random.random(ndim - 1)), [1.0]]))
-    
-def random_point_in_simplex(lmo, nsamples=10):
-
-    coeffs = random_simplex(nsamples)
-    samples = np.array([lmo(np.random.randn(lmo.degree)) for _ in range(nsamples)])
-    return coeffs @ samples
-
