@@ -11,9 +11,25 @@ from func import Function
 from oracles import LinearMinimizationOracle
 from func import ProximalFunction
 
+def random_simplex(ndim):
+    """
+    Generate a uniform random point in the standard simplex
+    """
+
+    return np.diff(np.concatenate([[0.0], np.sort(np.random.random(ndim - 1)), [1.0]]))
+    
+def random_point_in_simplex(lmo, nsamples=10, verbose=0):
+    """
+    Find nsamples random atoms, and take a random convex combination of them
+    """
+
+    coeffs = random_simplex(nsamples)
+    samples = np.array([lmo(np.random.randn(lmo.degree), verbose=verbose) for _ in range(nsamples)])
+    return coeffs @ samples
+
 class FrankWolfe:
 
-    def __init__(self, func, lmo, verbose=0, small_epsilon=1.0e-8, init=None):
+    def __init__(self, func, lmo, verbose=0, small_epsilon=1.0e-8, init=None, nsamples=1):
         if not isinstance(lmo, LinearMinimizationOracle):
             raise ValueError("lmo must be of type LinearMinimizationOracle")
 
@@ -30,12 +46,12 @@ class FrankWolfe:
             check_vector(init, name="init", dim=self._deg, types=INTS+FLOATS)
             self._xvec = init # We trust that this is feasible
         else:
-            self._xvec = lmo(np.random.randn(self._deg), verbose=verbose).astype(float)
+            self._xvec = random_point_in_simplex(lmo, nsamples=nsamples, verbose=verbose)
         self._small_epsilon = small_epsilon
         
     @property
     def xvec(self):
-        return self._xvec
+        return self._xvec.copy() # Otherwise changes will propagate
 
     @property
     def degree(self):
@@ -44,20 +60,24 @@ class FrankWolfe:
     def __call__(self, params={}):
         raise NotImplementedError
 
+    @property
+    def stats(self):
+        return None
+
 class PlainFrankWolfe(FrankWolfe):
 
-    def __init__(self, func, lmo, verbose=0, init=None):
+    def __init__(self, func, lmo, verbose=0, init=None, **args):
         super().__init__(func, lmo, verbose=verbose, init=init)
 
     def __call__(self, params={}, verbose=0):
 
-        svec = self._lmo(self._func.gradient(self._xvec, params=params, verbose=verbose), verbose=verbose).astype(float)
-        gamma = self._func.line_search(self._xvec, svec - self._xvec, ub=1.0, params=params, verbose=verbose)
+        svec = self._lmo(self._func.gradient(self._xvec, params=params), verbose=verbose).astype(float)
+        gamma = self._func.line_search(self._xvec, svec - self._xvec, ub=1.0, params=params)
         self._xvec =  (1-gamma) * self._xvec + gamma * svec
 
 class AwayStepFrankWolfe(FrankWolfe):
 
-    def __init__(self, func, lmo, verbose=0, init=None):
+    def __init__(self, func, lmo, verbose=0, init=None, **args):
 
         super().__init__(func, lmo, verbose=verbose, init=init)
         self._svecs = self._xvec.copy().reshape((-1, 1))
