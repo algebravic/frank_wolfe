@@ -63,7 +63,7 @@ def binary_test(problem, chunk=8, trace=1, n_iters=100, lambd=1.0, verbose=0, ns
     print("log likelihood={}".format(log_likelihood(xvec[: ndim], soln)))
     return xvec[: ndim]
 
-def linear_test(problem, trace=None, n_iters=100, method_name='away', delta=1.0e-10, rounds=5, verbose=0):
+def linear_test(problem, method_name='away', **args):
 
     # Find Coeffs
 
@@ -84,7 +84,8 @@ def linear_test(problem, trace=None, n_iters=100, method_name='away', delta=1.0e
 
     func = BinaryEntropyFunction(ndim)
 
-    xvec, fval = plain(func, lmo, n_iters=n_iters, delta=delta, method=method, trace=trace, rounds=rounds, verbose=verbose)
+    xvec, fval = plain(func, lmo, **args)
+
     print("log likelihood={}".format(log_likelihood(xvec, soln)))
     return xvec, fval
 
