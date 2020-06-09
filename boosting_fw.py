@@ -28,7 +28,7 @@ This has the advantage that one doesn't need to explicitly store previous 'good'
 as in the Away Frank Wolfe method.
 """
 
-from frank_wolfe import FrankWolfe
+from frank_wolfe import FrankWolfe, SimpleStats
 import numpy as np
 from np_util import check_array, check_vector, INTS, FLOATS
 
@@ -43,16 +43,14 @@ def align(dvec, dvecp):
 
 class BoostedFrankWolfe(FrankWolfe):
 
-    def __init__(self, func, lmo, rounds=5, delta=1.0e-3, **args):
+    def __init__(self, func, lmo, rounds=5, align_delta=1.0e-5, **args):
         super().__init__(func, lmo, **args)
 
         self._rounds = rounds
-        self._delta = delta
-        self._round_counter = 0
-        self._round_square = 0
-        self._gamma_sum = 0
-        self._gamma_square = 0
+        self._align_delta = align_delta
         self._calls = 0
+        self._round_stats = SimpleStats()
+        self._gamma_stats = SimpleStats()
 
     def __call__(self, params={}, verbose=0):
 
@@ -68,8 +66,6 @@ class BoostedFrankWolfe(FrankWolfe):
         # the nonnegative matching pursuit problem above, we can normalize
         # the lambda's so that the solution is a convex combination of the atoms
         # and thus give a feasible direction
-
-        self._calls += 1
 
         dvec = np.zeros(self._deg)
         big_lambda = 0.0
@@ -92,14 +88,12 @@ class BoostedFrankWolfe(FrankWolfe):
 
             lam = (rvec @ uvec) / (uvec @ uvec)
             dnew = dvec + lam * uvec
-            if align(-grad, dnew) - align(-grad, dvec) >= self._delta:
+            if align(-grad, dnew) - align(-grad, dvec) >= self._align_delta:
                 dvec = dnew
                 big_lambda = (big_lambda * (1 - lam / ddenom)) if choose else (big_lambda + lam)
             else:
                 break
-
-        self._round_counter += counter
-        self._round_square += counter * counter
+        self._round_stats(counter)
 
         step = dvec / big_lambda
         # should we do a line search here?
@@ -109,15 +103,11 @@ class BoostedFrankWolfe(FrankWolfe):
         if verbose > 1:
             print("||step||={}, gamma={}".format(np.linalg.norm(step), gamma))
 
-        self._gamma_sum += gamma
-        self._gamma_square += gamma ** 2
+        self._gamma_stats(gamma)
         self._xvec += gamma * step
 
     @property
     def stats(self):
-        # return the mean and variance
-        cmean = self._round_counter / self._calls
-        cvar = np.sqrt(self._round_square / self._calls - cmean ** 2)
-        gmean = self._gamma_sum / self._calls
-        gvar = np.sqrt(self._gamma_square / self._calls - gmean ** 2)
-        return (cmean, cvar, gmean, gvar, self._calls)
+        return (('gamma', self._gamma_stats.mean, self._gamma_stats.std),
+                ('rounds', self._round_stats.mean, self._round_stats.std))
+
