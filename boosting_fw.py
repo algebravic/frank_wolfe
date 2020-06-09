@@ -43,8 +43,8 @@ def align(dvec, dvecp):
 
 class BoostedFrankWolfe(FrankWolfe):
 
-    def __init__(self, func, lmo, verbose=0, init=None, rounds=5, delta=1.0e-3):
-        super().__init__(func, lmo, verbose=verbose, init=init)
+    def __init__(self, func, lmo, rounds=5, delta=1.0e-3, **args):
+        super().__init__(func, lmo, **args)
 
         self._rounds = rounds
         self._delta = delta
@@ -53,7 +53,6 @@ class BoostedFrankWolfe(FrankWolfe):
         self._gamma_sum = 0
         self._gamma_square = 0
         self._calls = 0
-        self._verbose = verbose
 
     def __call__(self, params={}, verbose=0):
 
