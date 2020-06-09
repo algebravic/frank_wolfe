@@ -1,0 +1,66 @@
+"""
+Standard Frank-Wolfe
+"""
+
+from func import Function
+from frank_wolfe import FrankWolfe, PlainFrankWolfe
+from oracles import LinearMinimizationOracle
+from np_util import INTS, FLOATS
+import numpy as np
+
+def plain(func, lmo, n_iters=100, delta=1.0e-10, method=PlainFrankWolfe, trace=None, rounds=1, verbose=0):
+
+    if not isinstance(func, Function):
+        raise ValueError("func must be an instance of Function")
+
+    if not isinstance(lmo, LinearMinimizationOracle):
+        raise ValueError("lmo must be an instance of LinearMinimizationOracle")
+
+    if func.degree != lmo.degree:
+        raise ValueError("func and lmo must have the same degree")
+
+    if not issubclass(method, FrankWolfe):
+        raise ValueError("method must be a subclass of FrankWolfe")
+
+    if not (isinstance(n_iters, INTS) and n_iters > 0):
+        raise ValueError("n_iters must be a positive integer")
+
+    if not (isinstance(delta, FLOATS) and delta > 0):
+        raise ValueError("delta must be a positive real")
+
+    fw_iter = method(func, lmo, rounds=rounds)
+
+    xvec = fw_iter.xvec
+    fval = func(xvec)
+
+    for ind in range(n_iters):
+
+        trace_it = trace is not None and (ind + 1) % trace == 0
+
+        fw_iter(verbose=verbose if trace_it else 0)
+
+        xnew = fw_iter.xvec
+        vnew = func(xnew)
+
+        vgap = abs(vnew - fval)
+
+        if trace_it:
+            xgap = np.linalg.norm(xnew - xvec)
+            print("At iteration {}, xgap={}, vgap={}".format(ind + 1, xgap, vgap))
+
+        if vgap < delta:
+            break
+
+        xvec = xnew
+        fval = vnew
+
+    stats = fw_iter.stats
+    if stats is not None:
+        print("Stats={}".format(stats))
+    return xvec, fval
+
+        
+        
+    
+
+    
