@@ -9,7 +9,7 @@ import numpy as np
 from augmented_fw import augmented_lagrangian_method
 from entropy import BinaryEntropyFunction
 
-def minimize_entropy(lst, lambd=1.0, n_iters=100, trace=None, method_name='away', verbose=0, nsamples=10, rounds=1):
+def minimize_entropy(lst, lambd=1.0, n_iters=100, trace=None, method_name='away', **args)
     """
     Given a list of minimization oracles, and a connection matrix, minimize binary entropy.
     """
@@ -48,9 +48,7 @@ def minimize_entropy(lst, lambd=1.0, n_iters=100, trace=None, method_name='away'
                                            n_iters=n_iters,
                                            trace=trace,
                                            method_name=method_name,
-                                           verbose=verbose,
-                                           rounds=rounds,
-                                           nsamples=nsamples)
+                                           **args)
 
     average = projector.T @ projector
 
