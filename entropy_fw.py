@@ -8,8 +8,9 @@ from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
 from augmented_fw import augmented_lagrangian_method
 from entropy import BinaryEntropyFunction
+from simplex import random_point_in_simplex
 
-def minimize_entropy(lst, lambd=1.0, n_iters=100, trace=None, method_name='away', verbose=0, nsamples=10):
+def minimize_entropy(lst, lambd=1.0, n_iters=100, trace=None, method_name='away', verbose=0, nsamples=10, rounds=1):
     """
     Given a list of minimization oracles, and a connection matrix, minimize binary entropy.
     """
@@ -43,15 +44,14 @@ def minimize_entropy(lst, lambd=1.0, n_iters=100, trace=None, method_name='away'
 
     projector = np.kron(vmat[svecl:], np.identity(small_degree))
 
-    init = random_point_in_simplex(lmo, nsamples=nsamples)
-
     big_xvec = augmented_lagrangian_method(entropy, lmo, mmat,
                                            lambd=lambd,
                                            n_iters=n_iters,
                                            trace=trace,
                                            method_name=method_name,
                                            verbose=verbose,
-                                           init=init)
+                                           rounds=rounds,
+                                           nsamples=nsamples)
 
     average = projector.T @ projector
 
