@@ -8,7 +8,6 @@ from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
 from augmented_fw import augmented_lagrangian_method
 from entropy import BinaryEntropyFunction
-from simplex import random_point_in_simplex
 
 def minimize_entropy(lst, lambd=1.0, n_iters=100, trace=None, method_name='away', verbose=0, nsamples=10, rounds=1):
     """
