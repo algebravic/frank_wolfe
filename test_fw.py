@@ -35,7 +35,7 @@ def log_likelihood(probs, xvec):
     denom = np.log(1-probs)
     return ((num - denom)[xvec.astype(bool)].sum() + denom.sum()) / np.log(2.0)
 
-def binary_test(problem, chunk=8, trace=1, n_iters=100, lambd=1.0, verbose=0, nsamples=1, method_name='away', rounds=1):
+def binary_test(problem, chunk=8, **args):
 
     # Find Coeffs
 
@@ -51,14 +51,7 @@ def binary_test(problem, chunk=8, trace=1, n_iters=100, lambd=1.0, verbose=0, ns
         lmo.append(SLPO(cmat, dvec, cmat=amat[indx : indx + chunk], dvec=bvec[indx: indx + chunk], name='lmo%d' % ind,
                         varname='x_%d' % ind, boolean=True))
 
-    xvec = minimize_entropy(lmo,
-                            lambd=lambd,
-                            n_iters=n_iters,
-                            trace=trace,
-                            verbose=verbose,
-                            nsamples=nsamples,
-                            method_name=method_name,
-                            rounds=rounds)
+    xvec = minimize_entropy(lmo, **args)
 
     print("log likelihood={}".format(log_likelihood(xvec[: ndim], soln)))
     return xvec[: ndim]
@@ -76,6 +69,8 @@ def linear_test(problem, method_name='away', **args):
     method = METHODS.get(method_name, None)
     if method is None:
         raise ValueError("{} is an unknown Frank-Wolfe method".format(method_name))
+    else:
+        print("Using method {}".format(method_name))
 
     cmat = np.concatenate([np.identity(ndim), - np.identity(ndim)], axis=0)
     dvec = np.concatenate([np.ones(ndim), np.zeros(ndim)])
@@ -84,7 +79,7 @@ def linear_test(problem, method_name='away', **args):
 
     func = BinaryEntropyFunction(ndim)
 
-    xvec, fval = plain(func, lmo, **args)
+    xvec, fval = plain(func, lmo, method=method, **args)
 
     print("log likelihood={}".format(log_likelihood(xvec, soln)))
     return xvec, fval
