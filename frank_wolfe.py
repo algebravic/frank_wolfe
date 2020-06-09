@@ -32,6 +32,7 @@ class FrankWolfe:
             self._xvec = init # We trust that this is feasible
         else:
             self._xvec = random_point_in_simplex(lmo, nsamples=nsamples, verbose=verbose)
+        self._verbose = verbose
         self._small_epsilon = small_epsilon
         
     @property
