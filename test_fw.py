@@ -42,8 +42,10 @@ def binary_test(problem, chunk=8, **args):
     amat, bvec, soln = problem
 
     small, ndim = amat.shape
+    cmat0 = np.concatenate([np.identity(ndim), - np.identity(ndim)], axis=0)
+    dvec0 = np.concatenate([np.ones(ndim), np.zeros(ndim)])
 
-    lmo = []
+    lmo = [SLPO(cmat0, dvec0, cmat=amat, dvec=bvec, name='lmo', varname='x', boolean=False)]
     cmat = np.empty((0, ndim))
     dvec = np.empty(0)
     for ind, indx in enumerate(range(0, small, chunk)):
