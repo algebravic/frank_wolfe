@@ -33,12 +33,15 @@ class ParityOracle(LinearMinimizationOracle):
         self._size = 2 ** mdim
 
     def __call__(self, coeffs, verbose=0):
+        """
+        Find arg min_x c^T, where x is a 0/1 vector in the code specified by a check matrix.
+        """
 
         check_vector(coeffs, name="coeffs", dim=self._deg, types=INTS+FLOATS)
 
         # Use dynamic programming
         # The state is an element of {0,1}^m
-        table = np.zeros((2, self._size), dtype=np.float64)
+        table = np.empty((2, self._size), dtype=np.float64)
         # table[0] is the current state
         # table[1] will be the state if we choose a 1 in that row
         table[0, :] = np.inf
