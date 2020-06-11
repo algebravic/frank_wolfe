@@ -45,7 +45,7 @@ class ParityOracle(LinearMinimizationOracle):
         table[0, self._syndrome] = 0.0
         ptr = np.empty((self._dim, self,_size)), dtype=np.int8)
         for ind in np.arange(self._dim - 1, -1, -1):
-            table[1] = table[0][self._check[ind] ^ np.arange(self._size)]
+            table[1] = table[0][self._check[ind] ^ np.arange(self._size)] + coeffs[ind]
             # The two columns of table are the two possibilities
             ptr[ind] = np.argmin(table, axis=0)
             table[0] = np.min(table, axis=0)
