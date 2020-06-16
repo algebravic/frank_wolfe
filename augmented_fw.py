@@ -26,7 +26,7 @@ from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
 from func import Function
 from oracles import LinearMinimizationOracle
-from func import ProximalFunction
+from func import AugmentedLagrangian
 from frank_wolfe import FrankWolfe, PlainFrankWolfe, AwayStepFrankWolfe
 from boosting_fw import BoostedFrankWolfe
 
@@ -65,7 +65,7 @@ def augmented_lagrangian_method(func, lmo, mmat,
     if not (lmo.degree == func.degree and lmo.degree == ndim):
         raise ValueError("Incompatible degrees")
 
-    prox_fn = ProximalFunction(func, mmat, lambd, verbose=verbose)
+    prox_fn = AugmentedLagrangian(func, mmat, lambd, verbose=verbose)
     fw_iter = method(prox_fn, lmo, **args)
 
     xvec = fw_iter.xvec
@@ -84,6 +84,6 @@ def augmented_lagrangian_method(func, lmo, mmat,
 
         if trace is not None and (iteration + 1) % trace == 0:
             print("At iteration {}, ||yvec|| = {}, primal gap={}, dual gap={}".format(
-                iteration + 1, np.linalg.norm(yvec), np.linalg.norm(mmat @ xvec), np.linalg.norm(delta_y)))
+                iteration + 1, np.linalg.norm(yvec), np.linalg.norm(mmat @ xvec), np.linalg.norm(lambd * mmat.T @ delta_y)))
     print("stats={}".format(fw_iter.stats))
     return fw_iter.xvec
