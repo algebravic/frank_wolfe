@@ -1,0 +1,52 @@
+#+Title: Notes on Frank-Wolfe
+#+Author: Victor S. Miller
+#+Latex_header: \newcommand{\RR}{\mathbb{R}}
+
+* <2020-06-10 Wed> Discussion of "Boosting Frank-Wolfe by Chasing Gradients"
+
+  On page 3 there are 3 conditions on differentiable functions $f : V
+  \rightarrow \RR$, where $V$ is a finite dimension Euclidean space.
+
+  1) $L$-smooth: Let $L > 0$.  For all $x, y \in V$
+     $f(y) - f(x) - \langle \nabla f(x), y-x \rangle \le \frac L
+     2 ||y-x||^2$
+
+  2) $S$-strongly convex: Let $S > 0$ and for all $x,y \in V$
+     $f(y) - f(x) - \langle \nabla f(x), y-x \rangle \ge \frac S
+     2 ||y-x||^2$
+
+  3) $\mu$-gradient dominated: $\mu > 0$ and $\arg \min_V f \ne
+     \emptyset$.  For all $x \in V$
+
+     $f(x) - \min_V f \le \frac{||\nabla f(x)||}{2 \mu}$
+
+  Note that (1), (2) are global conditions and (3) is a local
+  condition.  It is called the PL inequality or the
+  Polyak-\Lojasiewicz inequality.
+
+  If we're optimizing the negative entropy function $H(x) := \sum_i x_i \log
+  x_i$ subject to $\sum_i x_i = 1$, $x_i \ge 0$, we have
+  $\nabla H(x) = n + \sum_i \log x_i$, and $\min_V H(x) = - \log n$
+  attained at $x = (1/n) (1, \dots, 1)$.
+
+  So $H(x) - \min_V H = \sum_i (x_i \log x_i + \frac 1 n \log \frac 1 n)$
+
+* <2020-06-12 Fri> Imitating ADMM  
+
+  Suppose that we had a problem:
+
+  Find $\arg \min_{x \in C} f(x)$ where $C = C_1 \cap \dots \cap C_m$,
+  and the $C_i$ are convex sets accessible via a linear minimizaton
+  oracle and $f(x)$ is a convex function defined on a domain $D$.
+
+  If we could calculate $g_i(y) := \arg \min_{x \in C_i} ||x - y||^2$,
+  then we could run ADMM on this.
+
+  Namely, define the lagrangian:
+
+  $L(x,x_1, \dots, x_m;\lambda_1, \dots, \lambda_m):=f(x) +
+  \sum_{i=1}^m \langle \lambda_i, x-x_i\rangle +
+  \frac{\rho_i}{2} ||x-x_i||^2$.
+
+  
+  
