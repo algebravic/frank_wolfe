@@ -1,6 +1,9 @@
 #+Title: Notes on Frank-Wolfe
 #+Author: Victor S. Miller
 #+Latex_header: \newcommand{\RR}{\mathbb{R}}
+#+Latex_header: \DeclareMathOperator{\conv}{conv}
+#+Latex_header: \DeclareMathOperator{\cone}{cone}
+#+Latex_header: \DeclareMathOperator{\NNMP}{NNMP}
 
 * <2020-06-10 Wed> Discussion of "Boosting Frank-Wolfe by Chasing Gradients"
 
@@ -47,6 +50,75 @@
   $L(x,x_1, \dots, x_m;\lambda_1, \dots, \lambda_m):=f(x) +
   \sum_{i=1}^m \langle \lambda_i, x-x_i\rangle +
   \frac{\rho_i}{2} ||x-x_i||^2$.
+
+* <2020-06-16 Tue> Accelerating Frank-Wolfe
+
+  This is in reference to the paper "Locally Accelerated Conditional
+  Gradients" by Jelen Diakonikolas, Alejandro Carderera and Sebastian
+  Pokutta, arXiv:1906.07867v2, 11 Oct 2019.
+
+  As this paper discusses, Frank-Wolfe can't get convergence better
+  than $\Omega(1/t)$, where $t$ is the time.  That is, F-W wants to
+  solve the problem
+
+  $x^* := \arg \min_{x \in C} f(x)$,
+  where $C$ is a closed bounded convex set and $f$ is a strongly
+  convex function (both in $\RR^n$).  F-W produces iterates
+  $x^{(0)}, x^{(1)}, \dots, x^{(t)}$ which approach $x^*$.  In
+  general, we have $f(x^{(t)}) - f(x^*) \ge \frac{C}{t}$, for some $C
+  > 0$.  A particular example is $f(x)=||x||^2$, and $C$ is the
+  *probability simplex*, $C:=\{x \in \RR^n : x \ge 0, \sum_{i=1}^n x_i
+  = 1 \}$.  The idea is that the atoms (vertices) of $C$ are the
+  standard unit vectors $e^{(i)}$.  At iteration $t$, the current
+  estimate $x^{(t)}$ is contained in the convex hull of at most $t$
+  atoms, and f(x^{(t)}$ is $\ge$ the minimum of $f$ over that convex
+  hull.  Thus, in the case of the probability simplex, we have, for $t
+  < n$, $f(x^{(t)}) \ge \frac{1}{t}$, but $f(x^*) = \frac{1}{n}$.
+
+  However, as the above paper observes, once one has "trapped" the
+  point $x^*$ -- i.e. found a set of vertices $S$ of $C$ such that
+  $x^* \in \conv(S)$, one can then run a faster algorithm to get a
+  good approximation to $x^*$.  However, in general, one does not know
+  when one has trapped $x^*$.  The idea is to interleave the running
+  of two algorithms -- the first being some version of Frank-Wolfe,
+  and the second being the one that would work if we had trapped
+  $x^*$.
+
+  More specifically, if our problem is $\arg \min_{x \in \conv(V)}
+  f(x)$, where $f$ is convex, and $V=\{v^{(1)}, \dots, v^{(m)}\}$, then this
+  reduces to to the problem $\arg \min_{y \in \Delta_m} g(y)$, where
+  $\Delta_m = \{y \in \RR^{m+1} : \sum_{i=1}^m y_i = 1, y_i \ge 0 \}$,
+  and $g(y) := f(\sum_{i=1}^m y_i v^{(i)})$.  This is the same sort of
+  calculation that one needs to do for *Fully Corrective
+  Frank-Wolfe*.  The idea in a Frank-Wolfe type algorithm, is that
+  we'd like to do gradient descent, but also must remain feasible
+  (i.e. each iterate $x^{(t)} \in C$).  In gradient descent we'd like
+  to search in the direction $-\nabla f(x^{(t))$ for an improving point.
+  However, this isn't always possible if we want to remain feasible.
+  In the original Frank-Wolfe, we find $v:=\arg \max_{w \in C} \langle - \nabla
+  f(x), w \rangle$, and then search in the segment $[x,v]$.  Wolfe
+  observed that the iterates tend to zig-zag towards the optimal
+  point.  As an attempt to correct this problem he considered what he
+  called *away steps*.  In order to do this, he kept an explicit
+  representation
+
+  $x^{(t)} = \sum_{i=1}^m \lambda_i v^{(i)}$, where $\lambda \in
+  \Delta_m$, and $v^{(i)}$ are contained in the previous atoms
+  considered by the oracle.  If $\nabla f(x^{(t)})$ aligns better with
+  some $v^{(i)}$ than with $\arg \max_{w \in C} \langle - \nabla f(x),
+  w\rangle$ then we move in that direction.
+
+  In *fully corrective Frank-Wolfe* we find $\arg \min_{w \in
+  \conv(\{v^{(1)}, \dots, v^{(t)}\})} f(w)$.
+
+  In the *boosted Frank-Wolfe* by Pokutta et. al., we solve the
+  problem of *nonnegative matching pursuit*:
+
+  Given a finite set $V = \{v^{(1)}, \dots, v^{(m)}\} \subset \RR^n$,
+  and $w \in \RR^n$, find
+  $\arg \min_{x \in \cone(V)} ||x - w||^2 =: \NNMP(V, w)$,
+  where
+  $\cone(V) := \{\sum_{i=1} \lambda_i v^{(i)} : \lambda_i \ge 0 \}$
 
   
   
