@@ -1,36 +1,40 @@
-"""
-The method from 'Boosting Frank-Wolfe by Chasing Gradients'
+r"""The method from 'Boosting Frank-Wolfe by Chasing Gradients'
 arXiv:2003.06369, March 13 2020
 by Cyrille Combettes and Sebastian Pokutta
 
-The basic idea is the following (see section 3.2 and the preceding paragraph on page 5)
+The basic idea is the following (see section 3.2 and the preceding
+paragraph on page 5)
 
-In gradient descent we'd like to update a point x to the point $x - \eta \nabla f(x)$
-However, this point might not be feasible (we're assuming that the feasible set, C,
-is convex.  So we'd like to solve
+In gradient descent we'd like to update a point $x$ to the point
+ $x - \eta \nabla f(x)$. However, this point might not be feasible (we're
+assuming that the feasible set, C, is convex.  So we'd like to solve
 
-$\arg \min_{d \in \text{cone}(V-x)} \frac 1 2 || - \nabla f(x) - d ||^2
-and use d in the place of $-\nabla f(x)$.  Here V is the set of atoms,
-and C = conv(V).  In order to maintain feasibility, we have to scale d.
-If d = sum_{v \in V} \lambda_v (v-x), where \lambda_v > 0,
-we scale this by dividing by 1/\sum_v \lambda_v, so that d+x will become
-a convex combination of elements of V.
+$d^* := \arg \min_{d \in \text{cone}(V-x)} \frac 1 2 || - \nabla f(x) - d ||^2
 
-In order to do this we run the nonnegative matching pursuit algorithm in
-'Greedy Algorithms for Cone Constrained Optimization with Convergence Guarantees'
-by Francesco Locatello, Michael Tschannen, Gunnar Rätsch and Martin Jaggi
-in 31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA
+and use $d^*$ in the place of $-\nabla f(x)$.  Here V is the set of atoms,
+and C = conv(V).  In order to maintain feasibility, we have to scale $d^*$.
+If $d^* = \sum_{v \in V} \lambda_v (v-x)$, where $\lambda_v > 0$,
+we scale this by dividing by $1/\sum_v \lambda_v$, so that $d^*+x$ will become
+a convex combination of elements of $V$.
 
-For practicality, one only runs their algorithm for a small number of steps, instead of
-to numerical convergence.
+In order to do this we run the nonnegative matching pursuit algorithm
+in 'Greedy Algorithms for Cone Constrained Optimization with
+Convergence Guarantees' by Francesco Locatello, Michael Tschannen,
+Gunnar Rätsch and Martin Jaggi in 31st Conference on Neural
+Information Processing Systems (NIPS 2017), Long Beach, CA, USA
 
-This has the advantage that one doesn't need to explicitly store previous 'good' vertices
-as in the Away Frank Wolfe method.
+For practicality, one only runs their algorithm for a small number of
+steps, instead of to numerical convergence.
+
+This has the advantage that one doesn't need to explicitly store
+previous 'good' vertices as in the Away Frank Wolfe method.
+
 """
 
 from frank_wolfe import FrankWolfe, SimpleStats
 import numpy as np
 from np_util import check_array, check_vector, INTS, FLOATS
+
 
 def align(dvec, dvecp):
 
@@ -40,6 +44,7 @@ def align(dvec, dvecp):
     if dpnorm == 0.0:
         return -1
     return (dvec @ dvecp)/(np.linalg.norm(dvec) * dpnorm)
+
 
 class BoostedFrankWolfe(FrankWolfe):
 
@@ -77,7 +82,7 @@ class BoostedFrankWolfe(FrankWolfe):
 
             grad = self._func.gradient(self._xvec, params=params)
             rvec = - grad - dvec
-            vvec = self._lmo(-rvec) # arg max < r, v>
+            vvec = self._lmo(-rvec)  # arg max < r, v>
 
             rval = rvec @ (vvec - self._xvec)
             dval = rvec @ (-dvec)
@@ -90,7 +95,8 @@ class BoostedFrankWolfe(FrankWolfe):
             dnew = dvec + lam * uvec
             if align(-grad, dnew) - align(-grad, dvec) >= self._align_delta:
                 dvec = dnew
-                big_lambda = (big_lambda * (1 - lam / ddenom)) if choose else (big_lambda + lam)
+                big_lambda = ((big_lambda * (1 - lam / ddenom))
+                              if choose else (big_lambda + lam))
             else:
                 break
         self._round_stats(counter)
@@ -110,4 +116,3 @@ class BoostedFrankWolfe(FrankWolfe):
     def stats(self):
         return (('gamma', self._gamma_stats.mean, self._gamma_stats.std),
                 ('rounds', self._round_stats.mean, self._round_stats.std))
-

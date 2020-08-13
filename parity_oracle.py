@@ -5,13 +5,16 @@ Parity Oracles
 import numpy as np
 from np_util import check_array, check_vector, INTS, FLOATS
 from oracles import LinearMinimizationOracle
+from typing import Union
+
 
 class ParityOracle(LinearMinimizationOracle):
 
-    def __init__(self, checks, syndrome=None):
+    def __init__(self, checks: np.ndarray,
+                 syndrome: Union[None, np.ndarray] = None):
         """
-        checks is an m by n 0/1 matrix, representing the linear subspace of B^n orthogonal
-        to checks.
+        checks is an m by n 0/1 matrix, representing the linear
+        subspace of B^n orthogonal to checks.
         """
 
         mdim, ndim = check_array(checks, name='checks', dims=2, types=INTS)
@@ -20,7 +23,8 @@ class ParityOracle(LinearMinimizationOracle):
 
         super().__init__(ndim)
         # turn m-bit quantities into integers in [0, 2^m-1]
-        self._check = ((2 ** np.arange(mdim)).reshape((-1, 1)) * checks).sum(axis=0)
+        self._check = ((2 ** np.arange(mdim)).reshape((-1, 1))
+                       * checks).sum(axis=0)
         if syndrome is None:
             self._syndrome = 0
         else:
@@ -32,9 +36,10 @@ class ParityOracle(LinearMinimizationOracle):
         self._dim = ndim
         self._size = 2 ** mdim
 
-    def __call__(self, coeffs, verbose=0):
+    def __call__(self, coeffs: np.ndarray, verbose: int = 0) -> np.ndarray:
         """
-        Find arg min_x c^T, where x is a 0/1 vector in the code specified by a check matrix.
+        Find arg min_x c^T, where x is a 0/1 vector in the code
+        specified by a check matrix.
         """
 
         check_vector(coeffs, name="coeffs", dim=self._deg, types=INTS+FLOATS)
@@ -64,10 +69,5 @@ class ParityOracle(LinearMinimizationOracle):
 
         # sanity check
         if pos != self._syndrome:
-            raise ValueError("Sanity check fails {} != {}".format(pos, self._syndrome))
+            raise ValueError(f"Sanity check fails {pos} != {self.syndrome}")
         return path
-    
-
-        
-
-

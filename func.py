@@ -4,13 +4,15 @@ Function Classes
 
 from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
-from scipy.optimize import minimize as smin
+from scipy.optimize import minimize
+
 
 class Function:
 
-    def __init__(self, deg):
+    def __init__(self, deg, verbose=0):
 
         self._deg = deg
+        self._verbose = verbose
 
     @property
     def degree(self):
@@ -22,34 +24,54 @@ class Function:
     def gradient(self, xvec, params={}):
         raise NotImplementedError
 
-    def line_search(self, xvec, svec, ub=1, params = {}):
+    def line_search(self, xvec, dvec, ub=1, params={}):
         """
-        Find arg min_{t in [0,1]} f(x + t(s-x))
-        Use BFGS by default.
+        Find arg min_{t in [0,ub]} f(x + td)
+        Use L-BFGS-B by default.
 
         from scipy documentation:
-        scipy.optimize.minimize(fun, x0, args=(), method=None, jac=None, hess=None, hessp=None, bounds=None,
+        scipy.optimize.minimize(fun, x0, args=(), method=None, jac=None,
+            hess=None, hessp=None, bounds=None,
             constraints=(), tol=None, callback=None, options=None)
 
-        If g(t) = f(x + t(s-x)), then g'(t) = (s-x) . grad f (x + t(s-x))
+        If g(t) = f(x + td), then g'(t) = d . grad f (x + td)
         """
-        check_vector(xvec, name ="xvec", dim = self._dim, types=INTS+FLOATS)
-        check_vector(svec, name ="svec", dim = self._dim, types=INTS+FLOATS)
+        check_vector(xvec, name="xvec", dim=self.degree, types=INTS+FLOATS)
+        check_vector(dvec, name="dvec", dim=self.degree, types=INTS+FLOATS)
 
-        dvec = svec - xvec
-        gfun = lambda _: self(xvec + _ * dvec, params=params)
-        gderiv = lambda _: dvec @ self.gradient(xvec + _ * dvec, params=params)
-        return smin(gfun, 0, method='BFGS', jac=gderiv, bounds = (0., ub))
+        def gfun(_): self(xvec + _[0] * dvec, params=params)
+        def gderiv(_): np.array([dvec @ self.gradient(xvec + _[0] * dvec,
+                                                      params=params)])
+
+        # options = {'iprint':99 if self._verbose > 0 else 0}
+        # res = smin(gfun, np.zeros(1), method='TNC',
+        #            jac=gderiv, bounds = [(0., ub)])
+        res = minimize(gfun, np.zeros(1), method='SLSQP', jac=gderiv,
+                       bounds=[(0., ub)])
+        return res.x[0]
+        # res = smin(gfun, np.zeros(1), method='L-BFGS-B', jac=gderiv,
+        #            bounds = [(0., ub)], options=options)
+        # gfun = lambda _: self(xvec + _ * dvec, params=params)
+        # gderiv = lambda _: dvec @ self.gradient(xvec + _ * dvec,
+        #          params=params)
+        # options = {'disp': 3 if self._verbose > 0 else 0}
+        # if ub <= 1.0e-4:
+        #     return 0.0
+        # res = minimize_scalar(gfun, method='bounded', bounds = (0., ub))
+        # return res.x
+
 
 class SeparableFunction(Function):
     """
     Given a list of objects of type Function, f[1], ..., f[m]
-    create a separable function sum_i f[i](x[i]), where x[i] is a vector of length deg(f[i])
+    create a separable function sum_i f[i](x[i]),
+    where x[i] is a vector of length deg(f[i])
     """
 
     def __init__(self, lst):
 
-        if not (isinstance(lst, list) and all(isinstance(_, Function) for _ in lst)):
+        if not (isinstance(lst, list) and
+                all(isinstance(_, Function) for _ in lst)):
             raise ValueError("Input must be list of functions")
 
         super().__init__(sum(_.degree for _ in lst))
@@ -60,17 +82,21 @@ class SeparableFunction(Function):
         """
         Evaluate the function
         """
-        check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
-        return sum([_(xvec[self._inds[ind]: self._inds[ind+1]], params=params) for ind, _ in enumerate(self._funs)])
+        check_vector(xvec, name='xvec', dim=self._deg, types=INTS+FLOATS)
+        return sum([_(xvec[self._inds[ind]: self._inds[ind+1]], params=params)
+                    for ind, _ in enumerate(self._funs)])
 
     def gradient(self, xvec, params={}):
 
-        check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
-        return np.concatenate([_.gradient(xvec[self._inds[ind]: self._inds[ind+1]], params=params) for ind, _ in enumerate(self._funs)])
+        check_vector(xvec, name='xvec', dim=self._deg, types=INTS+FLOATS)
+        return np.concatenate([_.gradient(
+            xvec[self._inds[ind]: self._inds[ind + 1]], params=params)
+                               for ind, _ in enumerate(self._funs)])
 
-class ProximalFunction(Function):
 
-    def __init__(self, func, mat, lambd):
+class AugmentedLagrangian(Function):
+
+    def __init__(self, func, mat, lambd, verbose=0):
 
         if not isinstance(lambd, FLOATS):
             raise ValueError("multplier must be a float")
@@ -79,32 +105,45 @@ class ProximalFunction(Function):
         if not isinstance(func, Function):
             raise ValueError("func must be of class Function")
 
-        mdim, ndim = check_array(mat, name="mat", dim=2, types=INTS+FLOATS)
+        mdim, ndim = check_array(mat, name="mat", dims=2, types=INTS+FLOATS)
 
         if ndim != func.degree:
             raise ValueError("Degree of function incompatible with matrix")
 
-        super().__init__(ndim)
+        super().__init__(ndim, verbose=verbose)
         self._mat = mat.copy()
         self._func = func
+        self._codeg = mat.shape[0]
 
-    def __call__(self, xvec, params={}):
-        check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
+    def _check_args(self, xvec, params={}):
+        check_vector(xvec, name='xvec', dim=self._deg, types=INTS+FLOATS)
         proj = self._mat @ xvec
         if 'yvec' not in params:
+            print("yvec is missing!")
             dual = np.zeros(self._deg)
         else:
             dual = params['yvec']
-            check_vector(dual, name="dual", dim=self._deg, types=INTS+FLOATS)
-            
-        return _(xvec) + (dual + proj) @ proj
-        
-    def gradient(self, xvec, params={}):
-        check_vector(xvec, name='xvec', dim = self._deg, types=INTS+FLOATS)
-        if 'yvec' not in params:
-            dual = np.zeros(self._deg)
-        else:
-            dual = params['yvec']
-            check_vector(dual, name="dual", dim=self._deg, types=INTS+FLOATS)
+            check_vector(dual, name="dual", dim=self._codeg, types=INTS+FLOATS)
+        return dual, proj
 
-        return self._func.gradient(xvec) + self._mat.T @ (dual + self._lambda * (self._mat @ xvec))
+    def __call__(self, xvec, params={}):
+
+        dual, proj = self._check_args(xvec, params=params)
+
+        val = self._func(xvec) + (dual + 0.5 * self._lambda * proj) @ proj
+        if self._verbose > 1:
+            print("function={}".format(val))
+
+        return val
+
+    def gradient(self, xvec, params={}):
+
+        dual, proj = self._check_args(xvec, params=params)
+
+        val = (self._func.gradient(xvec)
+               + self._mat.T @ (dual + self._lambda * proj))
+
+        if self._verbose > 1:
+            print("gradient={}".format(val))
+
+        return val

@@ -1,8 +1,10 @@
 #+Title: Notes on Frank-Wolfe
 #+Author: Victor S. Miller
 #+Latex_header: \newcommand{\RR}{\mathbb{R}}
+#+Latex_header: \newcommand{\cD}{\mathcal{D}}
 #+Latex_header: \DeclareMathOperator{\conv}{conv}
 #+Latex_header: \DeclareMathOperator{\cone}{cone}
+#+Latex_header: \DeclareMathOperator{\LMO}{LMO}
 #+Latex_header: \DeclareMathOperator{\NNMP}{NNMP}
 
 * <2020-06-10 Wed> Discussion of "Boosting Frank-Wolfe by Chasing Gradients"
@@ -61,19 +63,19 @@
   than $\Omega(1/t)$, where $t$ is the time.  That is, F-W wants to
   solve the problem
 
-  $x^* := \arg \min_{x \in C} f(x)$,
-  where $C$ is a closed bounded convex set and $f$ is a strongly
-  convex function (both in $\RR^n$).  F-W produces iterates
-  $x^{(0)}, x^{(1)}, \dots, x^{(t)}$ which approach $x^*$.  In
-  general, we have $f(x^{(t)}) - f(x^*) \ge \frac{C}{t}$, for some $C
-  > 0$.  A particular example is $f(x)=||x||^2$, and $C$ is the
-  *probability simplex*, $C:=\{x \in \RR^n : x \ge 0, \sum_{i=1}^n x_i
-  = 1 \}$.  The idea is that the atoms (vertices) of $C$ are the
-  standard unit vectors $e^{(i)}$.  At iteration $t$, the current
-  estimate $x^{(t)}$ is contained in the convex hull of at most $t$
-  atoms, and f(x^{(t)}$ is $\ge$ the minimum of $f$ over that convex
-  hull.  Thus, in the case of the probability simplex, we have, for $t
-  < n$, $f(x^{(t)}) \ge \frac{1}{t}$, but $f(x^*) = \frac{1}{n}$.
+  $x^* := \arg \min_{x \in C} f(x)$, where $C$ is a closed bounded
+  convex set and $f$ is a strongly convex function (both in $\RR^n$).
+  F-W produces iterates $x^{(0)}, x^{(1)}, \dots, x^{(t)}$ which
+  approach $x^*$.  In general, we have $f(x^{(t)}) - f(x^*) \ge
+  \frac{C}{t}$, for some $C > 0$.  A particular example is
+  $f(x)=||x||^2$, and $C$ is the *probability simplex*, $C:=\{x \in
+  \RR^n : x \ge 0, \sum_{i=1}^n x_i = 1 \}$.  The idea is that the
+  atoms (vertices) of $C$ are the standard unit vectors $e^{(i)}$.  At
+  iteration $t$, the current estimate $x^{(t)}$ is contained in the
+  convex hull of $S_t$ a set of at most $t$ atoms, and $f(x^{(t)}) \ge
+  \min_{x \in \conv(S_t)} f(x)$.  Thus, in the case of the probability
+  simplex, we have, for $t < n$, $f(x^{(t)}) \ge \frac{1}{t}$, but
+  $f(x^*) = \frac{1}{n}$.
 
   However, as the above paper observes, once one has "trapped" the
   point $x^*$ -- i.e. found a set of vertices $S$ of $C$ such that
@@ -120,5 +122,189 @@
   where
   $\cone(V) := \{\sum_{i=1} \lambda_i v^{(i)} : \lambda_i \ge 0 \}$
 
+  Definition: Let $f : C \rightarrow \RR$ be a differentiable convex
+  function on a convex body $C$.  Recall that $f$ is convex if and
+  only if for $x,y \in C$, we have $f(x) - f(y) \ge \langle \nabla
+  f(y), x-y\rangle$.  We say that $f$ is $L$ -smooth, for $L > 0$ if
+  for all $x, y \in C$ $f(x) - f(y) \le \langle \nabla f(y), x-y
+  \rangle + \frac{L}{2} ||x-y||^2$, and $\mu$ -strongly convex if for
+  all $x, y \in C$ $f(x) - f(y) \ge \langle \nabla f(y), x-y \rangle +
+  \frac{\mu}{2} ||x-y||^2$.
+
+  Digression: Suppose that $C = [0,1]^n$ and $f(x) = \sum_{i=1}^n
+  H(x_i)$, where $H(x) = x \log x + (1-x) \log (1-x)$.
+
+  Then $\frac{\partial}{\partial x_i} f(x) = \log(x_i/(1-x_i))$.
+
+  $H(x) - H(y) - (\log y - \log(1-y))(x-y) = x \log x + (1-x)
+  \log(1-x) - y \log y - (1-y) \log(1-y) + \log y - y \log (1-y) -
+  x \log(y/(1-y))$.
+
+* <2020-06-17 Wed> Barvinok-Hartigan  
+
+  In the Barvinok-Hartigan paper they deal with the problem of
+  estimating the number of 0/1 points in a polytope $P$.  In their
+  paper $P$ is always the intersection of an affine subspace with
+  $[0,1]^n$. They first (implicitly) argue that if $\cD$ is a
+  probability distribution on $\{0,1\}^n$ which is the maximum entropy
+  distribution subject to $E(X) \in P$, where $X \sim \cD$, then the
+  coordinates of $X$ must be independent.
+
+  Let's try to prove this (I can't find it in the paper!).  I think it
+  comes from Jensen's inequality.  Denote by $p(x_1, \dots, x_n)$ the
+  probability of $X = (x_1, \dots, x_n)$.  Then the entropy is
+
+  $-\sum_{x \in \{0,1\}^n} p(x) \log p(x)$.  I think that we have
+  $H(X,Y)=H(X|Y) + H(Y)$, and $H(X|Y) \le H(X)$.  Thus, for a fixed $i$
+  $H(X_1, \dots, X_n) = H(X_1, \dots, \widehat{X_i}, \dots, X_n |
+  X_i) + H(X_i)$, and we can increase the first term on the right hand
+  side if $X_1, \dots, \widehat{X_i}, \dots, X_n$ are independent of
+  $X_i$.
+
+  I think this comes from a more general fact: if $X$ is a random
+  variable whose values are in $D_1 \times \dots \times D_n$ where
+  $D_i$ is a finite subset of $\RR$ then a maximum entropy
+  distribution subject to $E(X) \in P$ must be independent.
+
+  I think that the following may be true:
+
+  If the distribution that maximizes entropy subject to the
+  restrictions above, and the coordinates are independent, satisfies
+  $Prob(X_i = d) > 0$ for all $d \in D_i$, then it is the maximum
+  entropy distribution over all (not necessarily coordinate
+  independent) distributions.  Let's try it for 2 dimensions.
+
+  $-H(p):=p(00) \log p(00) + p(01) \log p(01) + p(10) \log p(10) + p(11) \log
+  p(11)$  such that $p(00) + p(01) + p(10) + p(11) = 1$
+  $(p(10) + p(11), p(01) + p(11)) \in P$.
+
+  Let $q = p(00) + p(01), r = p(00) + p(10)$.
+
+  We have $p(10) + p(11) = 1-q$, $p(01) + p(11) = 1-r$.
+
+  The independent distribution would be $p'(00) = qr, p'(01) = q(1-r),
+  p'(10) = (1-q)r, p'(11) = (1-q) (1-r)$.
+
+  Then $H(p') \ge H(p)$ by the above.
+
+  Perhaps the following suffices: we can peel off one coordinate at a
+  time.
+
+  Given the distribution $\cD$, set $q(x_1) = \sum_{(x_2, \dots, x_n)
+  \in D_2 \times \dots \times D_n} \Prob_{\cD} (x_1, x_2, \dots,
+  x_n)$, and $r(x_2, \dots, x_n) = \sum_{x_1 \in D_1} \Prob_{\cD}(x_1,
+  \dots, x_n)$.  If $E_{\cD}(X)$ is in the relative interior of $P$
+  We want
+  $\Prob_{\cD'} (x_1, \dots, x_n) = q(x_1) r(x_1, \dots, x_n)$.
+
+  From an argument in Barvinok ("Counting Integer Points in higher
+  dimensional polytopes")
+
+  Suppose that $X=(X_1, \dots, X_n) \in D_1 \times \dots \times D_n$
+  is a random variable satisfying $E(X) \in P$.
+  By linearity of
+  expectation this is the same as $(E(X_1), \dots, E(X_n)) \in P$.
+  Now let $X'_i \sim X_i$ be independent.  Then $E(X') = E(X) \in P$,
+  and $H(X') \ge H(X)$.
+
+  Thus we can find a maximum entropy distribution $\cD$ on
+  $\{0,1]\}^n$ subject to $E(X) \in P$, where $X \sim \cD$ by solving
+  a convex optimization problem $\arg \max_{x \in P} H(x)$, where
+  $H(x) := - \sum_{i=1}^n (x_i \log x_i + (1-x_i) \log (1-x_i))$.
+
+  For example, using cvxpy
   
+#+BEGIN_SRC python
+  import cvxpy as cp
+  
+  def max_ent_polytope(amat, bvec):
+      xvars = cp.Variable(amat.shape[0])
+      constr = [amat @ xvars == bvec, xvars >= 0, xvars <= 1]
+      obj = cp.Maximize(sum([cp.entr(_) + cp.entr(1-_) for _ in xvars]))
+      prob = cp.Problem(obj, constr)
+      prob.solve()
+      return prob.value, xvars.value
+#+END_SRC
+
+* <2020-07-20 Mon> Outline of talk
+
+** Introduction
+   Unconstrained optimization: Let $f(x)$ be a differentiable function
+   $f : \RR^n \rightarrow \RR$.  We wish to find $x^* := \arg \min_x f(x)$.
+   One standard way is via *gradient descent*.  We form a
+   sequence $x^{(k)}$, with
+
+   $x^{(k+1)} = x^{(k)} - \eta_k \nabla f(x^{(k)})$,
+
+   where $\eta_k > 0$ is a sequence of step sizes.  If $\nabla
+   f(x^{(k)}) \ne 0$, we know that $f(x^{(k)}) > f(x^{(k+1)})$ if
+   $\eta_k$ is small enough.
+
+   What do we do if we have a constraint?
+
+   Let $C$ be a convex set, and $f: C \rightarrow \RR$ a convex
+   function.  We wish to find $\arg \min_{x \in C} f(x)$.  The
+   *Frank-Wolfe*, or *Conditional Gradient* method is one way to deal
+   with this.  We would like to use gradient descent, as above, but we
+   need to ensure that $x^{(k)} \in C$ (for example, if $f$ only
+   defined on $C$).  In this method, the only access that we have to
+   $C$ is via a *linear minimization oracle*: $\LMO_C: c \mapsto \arg
+   \min_{x \in C} c^T x$.  The idea in using the linear minimization
+   oracle, is that if $\nabla f(x^{(k)}) \ne 0$, we wish to find a point $v
+   \in C$, such that the direction $v - x$ is one for which the
+   function value decreases.  We then set $x^{(k+1)} = (1-\lambda_k)
+   x^{(k)} + \lambda_k v$ for some $\lambda_k \in [0,1]$.  Since $C$
+   is convex, we are assured that $x^{(k+1)} \in C$.  Note that we can
+   rewrite this as $x^{(k)} + \lambda_k(v - x^{(k)})$.  In the
+   original method, we choose $\lambda_k = c/(k+1)$, for some
+   convenient $c > 0$.  They then prove that this method does
+   converge.  There are many variants of this method which differ in
+   how we choose $v$ and $\lambda_k$.
+   That is we look at the
+   one-dimensional problem $\arg \min_{0 \le \lambda \le 1} f(x +
+   \lambda(v-x))$.  In the original method, we set $v =
+   \LMO_C(-\nabla f(x^{(k)}))$.  They idea here is that this is a
+   vector returned by $\LMO$ (which we refer to as an *atom*) is one
+   which is a good approximation to the optimal direction $\nabla
+   f(x^{(k)})$.
+
+   The original method has the advantage of simplicity, but it
+   exhibits some undesirable characteristics, the most prominent of
+   which is *zig zag*.  This is easily illustrated by the following
+   simple two-dimensional problem.  Let $A = \{(-1,0),(1,0), (0,1)\}$,
+   $C = \conv(A)$, and $f(x) = ||x||^2$.  We start with $x^{(0)} =
+   (0,1)$.
+
+   
+
+* <2020-08-12 Wed> Using copt
+
+  The package copt -- by Fabian Pedregosa -- has a function
+
+  #+BEGIN_SRC python
+  def minimize_frank_wolfe(
+        fun,
+        x0,
+        lmo,
+        jac="2-point",
+        step="backtracking",
+        lipschitz=None,
+        args=(),
+        max_iter=400,
+        tol=1e-12,
+        callback=None,
+        verbose=0,
+        eps=1e-8,
+  ): pass
+  #+END_SRC
+
+  The callback is a routine that's passed locals() at the end of each
+  iteration.  Despite the documentation saying that a False return
+  terminates, its return value is never consulted.
+
+  I can use this to implement the method in "Frank-Wolfe Splitting via
+  Augmented Lagrangian Method" by having the LMO be a class, and have
+  the callback be a method in the class which then modifies the
+  current value of $y$.
+
   

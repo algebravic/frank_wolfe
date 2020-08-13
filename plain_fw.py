@@ -7,8 +7,15 @@ from frank_wolfe import FrankWolfe, PlainFrankWolfe
 from oracles import LinearMinimizationOracle
 from np_util import INTS, FLOATS
 import numpy as np
+from typing import Union, Tuple
 
-def plain(func, lmo, n_iters=100, delta=1.0e-10, method=PlainFrankWolfe, trace=None, **args):
+
+def plain(func: Function, lmo: LinearMinimizationOracle,
+          n_iters: int = 100,
+          delta: float = 1.0e-10,
+          method: FrankWolfe = PlainFrankWolfe,
+          trace: Union[None, int] = None,
+          **args) -> Tuple[np.ndarray, float]:
 
     if not isinstance(func, Function):
         raise ValueError("func must be an instance of Function")
@@ -51,7 +58,7 @@ def plain(func, lmo, n_iters=100, delta=1.0e-10, method=PlainFrankWolfe, trace=N
 
         if trace_it:
             xgap = np.linalg.norm(xnew - xvec)
-            print("At iteration {}, xgap={}, vgap={}".format(ind + 1, xgap, vgap))
+            print(f"At iteration {ind + 1}, xgap={xgap}, vgap={vgap}")
 
         if vgap < delta:
             break
@@ -63,9 +70,3 @@ def plain(func, lmo, n_iters=100, delta=1.0e-10, method=PlainFrankWolfe, trace=N
     if stats is not None:
         print("Stats={}".format(stats))
     return xvec, fval
-
-        
-        
-    
-
-    

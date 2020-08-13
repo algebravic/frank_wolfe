@@ -3,8 +3,9 @@ The quadratic distance function
 """
 
 from func import Function
-import numpy as np
+
 from np_util import check_array, check_vector, INTS, FLOATS
+
 
 class DistanceFunction(Function):
 
@@ -30,5 +31,3 @@ class DistanceFunction(Function):
         diff = xvec - self._point
 
         return 2 * diff
-
-    

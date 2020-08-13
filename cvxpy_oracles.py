@@ -1,28 +1,32 @@
 from oracles import LinearProgrammingOracle
-from np_util import check_array, check_vector, INTS, FLOATS
+import numpy as np
+from np_util import check_vector, INTS, FLOATS
 import cvxpy as cp
+
 
 class CvxLinearProgrammingOracle(LinearProgrammingOracle):
 
-    def __init__(self, amat, bvec, cmat=None, dvec=None, name=None, varname=None, boolean=False, solver=None):
+    def __init__(self, amat, bvec,
+                 cmat=None, dvec=None, name=None,
+                 varname=None, boolean=False, solver=None):
 
-        super().__init__(amat, bvec, cmat=cmat, dvec=dvec, name=name, varname=varname, boolean=boolean)
-        # create the model
+        super().__init__(amat, bvec,
+                         cmat=cmat, dvec=dvec, name=name,
+                         varname=varname, boolean=boolean)
+
         self._name = name
         self._solver = solver
         mdim, ndim = amat.shape
 
-        self._vars = cp.Variable(ndim, name=varname if varname is not None else "x", boolean=boolean)
+        self._vars = cp.Variable(ndim, name=varname if varname is not None
+                                 else "x", boolean=boolean)
 
         self._constraints = [amat @ self._vars <= bvec] if mdim > 0 else []
-
-        for ind in range(mdim):
-            self._model.addCons(quicksum(amat[ind, _] * self._vars[_] for _ in range(ndim)) <= bvec[ind])
 
         if cmat is not None:
 
             self._constraints += [cmat @ self._vars == dvec]
-        
+
     def __call__(self, cvec, verbose=0):
         check_vector(cvec, name="cvec", dim=self._dim, types=INTS+FLOATS)
 
