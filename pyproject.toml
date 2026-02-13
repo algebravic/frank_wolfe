@@ -1,0 +1,22 @@
+[project]
+name = "frank-wolfe"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "copt",
+    "cvxpy>=1.8.1",
+    "matplotlib>=3.10.8",
+    "pyscipopt>=6.1.0",
+    "scikit-learn>=1.8.0",
+    "scipy>=1.17.0",
+]
+
+[tool.uv.sources]
+copt = { git = "https://github.com/fabianp/copt.git" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
