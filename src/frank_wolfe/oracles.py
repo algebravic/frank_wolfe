@@ -2,10 +2,9 @@
 classes for Frank Wolfe
 """
 
-from np_util import INTS, FLOATS, check_vector, check_array
-import numpy as np
 from typing import Union
-
+import numpy as np
+from .np_util import INTS, FLOATS, check_vector, check_array
 
 class LinearMinimizationOracle:
 
@@ -23,6 +22,9 @@ class LinearMinimizationOracle:
 
 
 class SeparableOracle(LinearMinimizationOracle):
+    """
+      An Oracle which is the direct product of a list of oracles.
+    """
 
     def __init__(self, lst):
 

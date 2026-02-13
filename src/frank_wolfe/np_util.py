@@ -1,12 +1,11 @@
 """
 Utilities for using numpy
 """
-
-import numpy as np
 from typing import Union, Sequence, Type, Tuple
+import numpy as np
 
-INTS = (np.int8, np.int16, np.int32, np.int64, np.int)
-FLOATS = (np.float16, np.float32, np.float64, np.float)
+INTS = (np.int8, np.int16, np.int32, np.int64, int)
+FLOATS = (np.float16, np.float32, np.float64, float)
 
 
 def check_array(arr: np.ndarray,

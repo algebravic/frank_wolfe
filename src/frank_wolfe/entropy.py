@@ -1,10 +1,10 @@
 """
 Entropy Functions
 """
-from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
-from func import Function
 from scipy.optimize import minimize_scalar
+from .np_util import check_array, check_vector, INTS, FLOATS
+from .func import Function
 
 
 def ent(xval, quad, lin):
@@ -83,6 +83,9 @@ def binary_entropy(xval):
 
 
 class BinaryEntropyFunction(Function):
+    """
+      The binary entropy function.
+    """
 
     def __init__(self, deg, epsilon=1.0e-12):
 

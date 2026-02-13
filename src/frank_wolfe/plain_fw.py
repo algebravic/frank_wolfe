@@ -2,12 +2,12 @@
 Standard Frank-Wolfe
 """
 
-from func import Function
-from frank_wolfe import FrankWolfe, PlainFrankWolfe
-from oracles import LinearMinimizationOracle
-from np_util import INTS, FLOATS
-import numpy as np
 from typing import Union, Tuple
+import numpy as np
+from .func import Function
+from .frank_wolfe import FrankWolfe, PlainFrankWolfe
+from .oracles import LinearMinimizationOracle
+from .np_util import INTS, FLOATS
 
 
 def plain(func: Function, lmo: LinearMinimizationOracle,

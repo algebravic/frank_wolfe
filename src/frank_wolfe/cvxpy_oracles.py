@@ -1,8 +1,7 @@
-from oracles import LinearProgrammingOracle
 import numpy as np
-from np_util import check_vector, INTS, FLOATS
 import cvxpy as cp
-
+from .oracles import LinearProgrammingOracle
+from .np_util import check_vector, INTS, FLOATS
 
 class CvxLinearProgrammingOracle(LinearProgrammingOracle):
 

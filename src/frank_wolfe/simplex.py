@@ -3,7 +3,7 @@ Random point in a simplex
 """
 
 import numpy as np
-from oracles import LinearMinimizationOracle
+from .oracles import LinearMinimizationOracle
 
 def random_simplex(ndim):
     """

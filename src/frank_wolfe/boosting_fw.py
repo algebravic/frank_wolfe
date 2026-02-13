@@ -30,10 +30,9 @@ This has the advantage that one doesn't need to explicitly store
 previous 'good' vertices as in the Away Frank Wolfe method.
 
 """
-
-from frank_wolfe import FrankWolfe, SimpleStats
 import numpy as np
-from np_util import check_array, check_vector, INTS, FLOATS
+from .frank_wolfe import FrankWolfe, SimpleStats
+from .np_util import check_array, check_vector, INTS, FLOATS
 
 
 def align(dvec, dvecp):

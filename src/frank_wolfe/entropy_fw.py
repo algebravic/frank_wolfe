@@ -2,12 +2,10 @@
 Minimize binary entropy over an intersection of constraints
 """
 
-
-from oracles import LinearMinimizationOracle, SeparableOracle
-
 import numpy as np
-from augmented_fw import augmented_lagrangian_method
-from entropy import BinaryEntropyFunction
+from .oracles import LinearMinimizationOracle, SeparableOracle
+from .augmented_fw import augmented_lagrangian_method
+from .entropy import BinaryEntropyFunction
 
 
 def minimize_entropy(lst, lambd=1.0, n_iters=100,

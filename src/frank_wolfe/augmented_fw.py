@@ -21,14 +21,13 @@ or we can put multiples of f on each block (what should they be?).
 
 The gradient of L(x) is grad f(x) + M^T y + lambda (M^T M) x
 """
-
-from np_util import check_array, check_vector, INTS, FLOATS
 import numpy as np
-from func import Function
-from oracles import LinearMinimizationOracle
-from func import AugmentedLagrangian
-from frank_wolfe import FrankWolfe, PlainFrankWolfe, AwayStepFrankWolfe
-from boosting_fw import BoostedFrankWolfe
+from .np_util import check_array, check_vector, INTS, FLOATS
+from .func import Function
+from .oracles import LinearMinimizationOracle
+from .func import AugmentedLagrangian
+from .frank_wolfe import FrankWolfe, PlainFrankWolfe, AwayStepFrankWolfe
+from .boosting_fw import BoostedFrankWolfe
 
 METHODS = dict(plain=PlainFrankWolfe,
                away=AwayStepFrankWolfe,

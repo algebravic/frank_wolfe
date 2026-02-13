@@ -5,12 +5,11 @@ From the paper 'Frank-Wolfe Splitting via Augmented Lagrangian Method'
  by Gidel, Pedregosa and Lacoste-Julien
 
 """
-
-from np_util import check_vector, INTS, FLOATS
 import numpy as np
-from func import Function
-from oracles import LinearMinimizationOracle
-from simplex import random_point_in_simplex
+from .np_util import check_vector, INTS, FLOATS
+from .func import Function
+from .oracles import LinearMinimizationOracle
+from .simplex import random_point_in_simplex
 
 
 class SimpleStats:
@@ -70,14 +69,14 @@ class FrankWolfe:
             raise ValueError("func must be of type Function")
 
         if lmo.degree != func.degree:
-            raise ValueError("Degrees of func and lmo don't match")
+            raise ValueError("Degrees of func ({})and lmo ({}) don't match".format(func.degree, lmo.degree))
 
         self._func = func
         self._lmo = lmo
         self._deg = func.degree
         if init is not None:
             check_vector(init, name="init", dim=self._deg, types=INTS+FLOATS)
-            self._xvec = init  # We trust that this is feasible
+            self._xvec = init.copy()  # We trust that this is feasible
         else:
             self._xvec = random_point_in_simplex(lmo,
                                                  nsamples=nsamples,

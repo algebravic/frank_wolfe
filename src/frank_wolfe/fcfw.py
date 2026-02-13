@@ -1,9 +1,8 @@
 """
 Fully corrective Frank-Wolfe
 """
-
-from frank_wolfe import FrankWolfe
 import numpy as np
+from .frank_wolfe import FrankWolfe
 # from np_util import check_array, check_vector, INTS, FLOATS
 
 

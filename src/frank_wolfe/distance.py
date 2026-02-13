@@ -2,12 +2,14 @@
 The quadratic distance function
 """
 
-from func import Function
-
-from np_util import check_array, check_vector, INTS, FLOATS
+from .func import Function
+from .np_util import check_array, check_vector, INTS, FLOATS
 
 
 class DistanceFunction(Function):
+    """
+      Distance Function are the squared Euclidean distance to a point.
+    """
 
     def __init__(self, point):
 

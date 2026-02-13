@@ -2,10 +2,10 @@
 Parity Oracles
 """
 
-import numpy as np
-from np_util import check_array, check_vector, INTS, FLOATS
-from oracles import LinearMinimizationOracle
 from typing import Union
+import numpy as np
+from .np_util import check_array, check_vector, INTS, FLOATS
+from .oracles import LinearMinimizationOracle
 
 
 class ParityOracle(LinearMinimizationOracle):

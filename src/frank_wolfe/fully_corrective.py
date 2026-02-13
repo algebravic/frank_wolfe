@@ -5,9 +5,8 @@ Blended conditional gradients: the unconditioning of conditional gradients.
 In Proceedings of the 36th International Conference on Machine Learning,
 pages 735 −− 743, 2019.
 """
-
-import numpy as np
 from itertools import compress
+import numpy as np
 
 # Line Search
 
