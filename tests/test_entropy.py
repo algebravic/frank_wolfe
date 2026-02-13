@@ -3,7 +3,7 @@ Test the binary entropy function
 """
 
 import numpy as np
-from entropy_fw import BinaryEntropyFunction
+from .entropy_fw import BinaryEntropyFunction
 import matplotlib.pyplot as plt
 
 def test(dim, npoints=10, divisions=100):

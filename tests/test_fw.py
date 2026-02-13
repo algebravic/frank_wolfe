@@ -3,12 +3,12 @@ Some tests for frank_wolfe
 """
 
 import numpy as np
-from np_util import check_vector, check_array, INTS, FLOATS
-from scip_oracles import ScipLinearProgrammingOracle as SLPO
-from entropy_fw import minimize_entropy
-from plain_fw import plain
-from entropy import BinaryEntropyFunction
-from augmented_fw import METHODS
+from .np_util import check_vector, check_array, INTS, FLOATS
+from .scip_oracles import ScipLinearProgrammingOracle as SLPO
+from .entropy_fw import minimize_entropy
+from .plain_fw import plain
+from .entropy import BinaryEntropyFunction
+from .augmented_fw import METHODS
 
 def get_problem(ndim, scale=0.3):
     small = int(round(scale * ndim))
