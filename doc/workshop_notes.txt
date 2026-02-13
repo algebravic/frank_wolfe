@@ -1,0 +1,105 @@
+Today I listened to the four talks in Communication Efficient
+Distributed Optimization which is an NSF-TRIPODS workshop.
+
+The four talks were by
+
+Himanshu Tyagi, Martin Jaggi, Virginia Smith and Aryan Mokhtari
+
+The first talk was "Information-constrained optimization: Can Adaptive
+Processing of Gradients Help?", speaker Himanshu Tyagi
+
+This talk concerned itself with an analysis of how constraints on the
+information available from the gradients in a distributed model affect
+the convergence rate.  The speaker considered three different
+"channels" -- which may be thought of as conditional probability
+distributions of the output (the received gradient) given the input
+(the computed gradient).  Some of the channels involved privacy -- in
+that we can't tell much about the input from the output, or data
+limited -- the number of bits transmitted must be small.  At first, it
+was proved that adapative behavior cannot help, but, perhaps
+paradoxically, if some structure was known about the solution then
+adaptivity *does* help.
+
+arXiv: 2007.10976
+
+-----
+
+The remaining three talks were concerned with distributed learning.
+The chief features of that are that it is expensive to communicate
+large amounts of data, and that some of the nodes in the communication
+may be unreliable, in that they may not respond in time.  This is
+called "Federated Learning".
+
+---
+
+The second talk was "Communication-Efficient Distributed Deep
+Learning" speaker Martin Jaggi
+
+This talk was concerned with the amount of data that distributed
+learning needs to send.  Specifically, if we do gradient descent (or
+stochastic gradient descent) we need to send computed gradients back
+to a central location to be averaged.  There have been previous
+proposals to save space -- such as only sending the signs of the
+individual coordinates, sending the coordinates and values of the top
+k values in absolute value.  This talk proposed using an approximation
+of the best rank 1 vector.  This means the following: in a typical
+neural net we actually compute a large number of gradients -- one for
+each node in the net.  If we consider this collection of gradients as
+a large 2D matrix, we can, conceptually, use the SVD algorithm to find
+the best rank 1 approximation.  The SVD is too expensive, so we can
+approximate this by running 1 (or a small number) of iterations.  If A
+is the m x n matrix we want to approximate, let Q be a random n-vector (say
+independent random Gaussians, normalized), and then calculate
+P = A Q, P' = P/||P|, Q' = A^T P'.  The rank-1 approximation is then
+P' (Q')^T.  This can be generalized to low rank by taking Q to be a
+random n x r matrix, and take P' to be the Gram-Schmidt
+orthonormalization of the columns of P.  On large problems this
+reduces the size of the data to be sent by a factor of m/2.
+
+arXiv: 1902.00340, 1901.09847, 2008.01425, 1905.13727
+----
+
+
+The third talk was "Heterogeneity Meets Communication-Efficiency:
+Challenges and Opportunities" speaker Virginia Smith
+
+This talk was concerned with the problem that the nodes in the
+distributed learning were heterogeneous -- i.e. either the local data
+came from different distributions (or was of different sizes), or that
+some of the nodes were unreliable, in that they may not always report
+back the results of local learning.  The author suggested a way around
+this by adding a "proximal" term to the loss function which could
+mollify the problem.
+
+arXiv: 1812.06127, 1905.10497, 2007.01162
+
+The last talk was "Towards Communication-Efficient Personalized
+Federated Learning via Representation Learning and Meta-Learning"
+speaker Aryan Mokhtari
+
+It was concerned with what the speaker called the FedRep method.  The
+key idea is to use "representation learning" -- this is learning in
+which there is a global set of parameters (usually the set of weights
+in some neural network) which is used in a function to reduce the
+dimension of the data.  The reduced dimension data is then used as
+input samples to train a neural network.  The FedRep algorithm is a
+distributed algorithm which is used to obtain the global parameters.
+The idea is that there is a loss function in each of the nodes which
+is a function of both the global parameters and the local parameters
+(i.e. the parameters trained from the local data).  The FedRep
+algorithm has the following iteration:
+
+1) Send the current global parameters to each node.
+
+2) With the global parameters fixed, each model runs a number of
+iterations on its data to come up with it best local weights.
+
+3) Fix the trained local weights, and run one iteration of gradient
+descent on the global weights, and send the new global weights back to
+the master, which then averages all of the local updates to the global
+weights.
+
+He then outlined proofs of cases in which FedRep learns much more
+quickly than global learning.
+
+arXiv: 2102.07078, 1902.06992, 2007.01154
