@@ -49,9 +49,9 @@
 
   Namely, define the lagrangian:
 
-  $L(x,x_1, \dots, x_m;\lambda_1, \dots, \lambda_m):=f(x) +
+  \[L(x,x_1, \dots, x_m;\lambda_1, \dots, \lambda_m):=f(x) +
   \sum_{i=1}^m \langle \lambda_i, x-x_i\rangle +
-  \frac{\rho_i}{2} ||x-x_i||^2$.
+  \frac{\rho_i}{2} ||x-x_i||^2.\]
 
 * <2020-06-16 Tue> Accelerating Frank-Wolfe
 
@@ -95,7 +95,7 @@
   Frank-Wolfe*.  The idea in a Frank-Wolfe type algorithm, is that
   we'd like to do gradient descent, but also must remain feasible
   (i.e. each iterate $x^{(t)} \in C$).  In gradient descent we'd like
-  to search in the direction $-\nabla f(x^{(t))$ for an improving point.
+  to search in the direction $-\nabla f(x^{(t)})$ for an improving point.
   However, this isn't always possible if we want to remain feasible.
   In the original Frank-Wolfe, we find $v:=\arg \max_{w \in C} \langle - \nabla
   f(x), w \rangle$, and then search in the segment $[x,v]$.  Wolfe
@@ -234,7 +234,7 @@
    One standard way is via *gradient descent*.  We form a
    sequence $x^{(k)}$, with
 
-   $x^{(k+1)} = x^{(k)} - \eta_k \nabla f(x^{(k)})$,
+   \[x^{(k+1)} = x^{(k)} - \eta_k \nabla f(x^{(k)}),\]
 
    where $\eta_k > 0$ is a sequence of step sizes.  If $\nabla
    f(x^{(k)}) \ne 0$, we know that $f(x^{(k)}) > f(x^{(k+1)})$ if
@@ -248,8 +248,9 @@
    with this.  We would like to use gradient descent, as above, but we
    need to ensure that $x^{(k)} \in C$ (for example, if $f$ only
    defined on $C$).  In this method, the only access that we have to
-   $C$ is via a *linear minimization oracle*: $\LMO_C: c \mapsto \arg
-   \min_{x \in C} c^T x$.  The idea in using the linear minimization
+   $C$ is via a *linear minimization oracle*:
+   \[\LMO_C: c \mapsto \arg \min_{x \in C} c^T x.\]
+   The idea in using the linear minimization
    oracle, is that if $\nabla f(x^{(k)}) \ne 0$, we wish to find a point $v
    \in C$, such that the direction $v - x$ is one for which the
    function value decreases.  We then set $x^{(k+1)} = (1-\lambda_k)
@@ -279,7 +280,7 @@
 
 * <2020-08-12 Wed> Using copt
 
-  The package copt -- by Fabian Pedregosa -- has a function
+  The package ~copt~ -- by Fabian Pedregosa -- has a function
 
   #+BEGIN_SRC python
   def minimize_frank_wolfe(
@@ -298,7 +299,7 @@
   ): pass
   #+END_SRC
 
-  The callback is a routine that's passed locals() at the end of each
+  The callback is a routine that's passed ~locals()~ at the end of each
   iteration.  Despite the documentation saying that a False return
   terminates, its return value is never consulted.
 
